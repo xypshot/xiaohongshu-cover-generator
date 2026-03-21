@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>小红书封面生成器</title>
+
+  <!-- 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
+
+  <!-- html2canvas 用于导出图片 -->
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Serif SC', serif;
+      background: #0a0a0a;
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    /* 顶部标题栏 */
+    .header {
+      padding: 20px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      background: rgba(0,0,0,0.3);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 4px;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 11px;
+      color: #555;
+      letter-spacing: 1px;
+    }
+
+    /* 主容器 */
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 900px) {
+      .container {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+    }
+
+    /* 控制面板 */
+    .control-panel {
+      flex: 1;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .panel-section {
+      margin-bottom: 24px;
+    }
+
+    .panel-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-title {
+      font-size: 12px;
+      color: #888;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* 表单元素 */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      padding: 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent-color, #c97b4a);
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .form-group input::placeholder,
+    .form-group textarea::placeholder {
+      color: #444;
+    }
+
+    /* 选择器 */
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .option-btn {
+      padding: 10px 8px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      color: #888;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .option-btn:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    .option-btn.active {
+      background: var(--accent-color, #c97b4a);
+      border-color: var(--accent-color, #c97b4a);
+      color: #fff;
+    }
+
+    /* 配色选择器 */
+    .theme-options {
+      display: flex;
+      gap: 12px;
+    }
+
+    .theme-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .theme-btn.warm {
+      background: linear-gradient(135deg, #faf6f2, #e8b896);
+      color: #2d2418;
+    }
+
+    .theme-btn.cool {
+      background: linear-gradient(135deg, #f2f5f8, #8fbde6);
+      color: #18242d;
+    }
+
+    .theme-btn.active {
+      border-color: #fff;
+      transform: scale(1.02);
+    }
+
+    .theme-btn span {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    /* 导出按钮 */
+    .export-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #c97b4a, #8b4d2a);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 8px;
+    }
+
+    .export-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(201, 123, 74, 0.3);
+    }
+
+    .export-btn:active {
+      transform: translateY(0);
+    }
+
+    .export-btn.cool-theme {
+      background: linear-gradient(135deg, #4a8fc9, #2a5a8b);
+    }
+
+    .export-btn.cool-theme:hover {
+      box-shadow: 0 8px 20px rgba(74, 143, 201, 0.3);
+    }
+
+    /* 预览区域 */
+    .preview-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .preview-title {
+      font-size: 12px;
+      color: #666;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    /* 封面容器 */
+    .cover-wrapper {
+      position: relative;
+    }
+
+    /* 统一封面基础 */
+    .cover {
+      width: 270px;
+      height: 360px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+    }
+
+    @media (min-width: 600px) {
+      .cover {
+        width: 300px;
+        height: 400px;
+      }
+    }
+
+    /* ==================== 配色系统 ==================== */
+    /* 转型日记 - 暖色调 */
+    .theme-diary {
+      --primary: #c97b4a;
+      --primary-light: #e8b896;
+      --primary-dark: #8b4d2a;
+      --bg: #faf6f2;
+      --bg-alt: #f5ebe0;
+      --text: #2d2418;
+      --text-light: #6b5a48;
+      --accent: #e07b39;
+    }
+
+    /* 行业观察 - 冷色调 */
+    .theme-observe {
+      --primary: #4a8fc9;
+      --primary-light: #8fbde6;
+      --primary-dark: #2a5a8b;
+      --bg: #f2f5f8;
+      --bg-alt: #e4ebf2;
+      --text: #18242d;
+      --text-light: #486072;
+      --accent: #3a7fb5;
+    }
+
+    /* ==================== 模板1：大字标题 ==================== */
+    .style-1 {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: 25px;
+    }
+
+    .style-1 .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .style-1 .tag {
+      font-size: 8px;
+      color: var(--primary);
+      letter-spacing: 2px;
+      padding: 4px 10px;
+      border: 1px solid var(--primary);
+      border-radius: 2px;
+    }
+
+    .style-1 .date {
+      font-size: 9px;
+      color: var(--text-light);
+      font-family: 'Georgia', serif;
+    }
+
+    .style-1 .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .style-1 .big-number {
+      font-family: 'Georgia', serif;
+      font-size: 100px;
+      color: var(--bg-alt);
+      line-height: 0.9;
+      font-weight: 300;
+      position: absolute;
+      right: 15px;
+      bottom: 60px;
+    }
+
+    .style-1 .main-title {
+      font-size: 36px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-1 .divider {
+      width: 30px;
+      height: 3px;
+      background: var(--primary);
+      margin: 15px 0;
+    }
+
+    .style-1 .subtitle {
+      font-size: 12px;
+      color: var(--text-light);
+      line-height: 1.6;
+    }
+
+    .style-1 .bottom-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: var(--text-light);
+      opacity: 0.6;
+    }
+
+    /* ==================== 模板2：左右分栏 ==================== */
+    .style-2 {
+      background: var(--bg);
+      display: flex;
+    }
+
+    .style-2 .left-bar {
+      width: 8px;
+      background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+    }
+
+    .style-2 .content {
+      flex: 1;
+      padding: 25px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .style-2 .category-badge {
+      font-size: 8px;
+      color: #fff;
+      background: var(--primary);
+      padding: 4px 10px;
+      letter-spacing: 2px;
+      align-self: flex-start;
+      margin-bottom: auto;
+    }
+
+    .style-2 .main-title {
+      font-size: 32px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 15px;
+    }
+
+    .style-2 .main-title .highlight {
+      color: var(--primary);
+    }
+
+    .style-2 .desc {
+      font-size: 11px;
+      color: var(--text-light);
+      line-height: 1.7;
+      border-left: 2px solid var(--bg-alt);
+      padding-left: 12px;
+    }
+
+    .style-2 .stats-row {
+      display: flex;
+      gap: 15px;
+      margin-top: auto;
+      padding-top: 15px;
+      border-top: 1px solid var(--bg-alt);
+    }
+
+    .style-2 .stat-item {
+      text-align: center;
+    }
+
+    .style-2 .stat-item .num {
+      font-size: 18px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .style-2 .stat-item .label {
+      font-size: 8px;
+      color: var(--text-light);
+    }
+
+    /* ==================== 模板3：居中大字 ==================== */
+    .style-3 {
+      background: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+    }
+
+    .style-3::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background:
+        radial-gradient(ellipse at 50% 0%, var(--primary-dark) 0%, transparent 60%);
+      opacity: 0.3;
+    }
+
+    .style-3 .corner-decor {
+      position: absolute;
+      width: 25px;
+      height: 25px;
+      border: 1px solid var(--primary);
+      opacity: 0.4;
+    }
+
+    .style-3 .corner-decor.tl { top: 15px; left: 15px; border-right: none; border-bottom: none; }
+    .style-3 .corner-decor.tr { top: 15px; right: 15px; border-left: none; border-bottom: none; }
+    .style-3 .corner-decor.bl { bottom: 15px; left: 15px; border-right: none; border-top: none; }
+    .style-3 .corner-decor.br { bottom: 15px; right: 15px; border-left: none; border-top: none; }
+
+    .style-3 .content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-3 .eyebrow {
+      font-size: 9px;
+      color: var(--primary-light);
+      letter-spacing: 6px;
+      margin-bottom: 20px;
+    }
+
+    .style-3 .main-title {
+      font-size: 40px;
+      color: #fff;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+
+    .style-3 .divider {
+      width: 50px;
+      height: 2px;
+      background: var(--primary);
+      margin: 0 auto 20px;
+    }
+
+    .style-3 .subtitle {
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      line-height: 1.7;
+      max-width: 160px;
+      margin: 0 auto;
+    }
+
+    .style-3 .bottom-tag {
+      position: absolute;
+      bottom: 20px;
+      font-size: 8px;
+      color: rgba(255,255,255,0.3);
+      letter-spacing: 2px;
+    }
+
+    /* ==================== 模板4：卡片层叠 ==================== */
+    .style-4 {
+      background: linear-gradient(180deg, var(--bg-alt) 0%, var(--bg) 100%);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .style-4 .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .style-4 .brand-tag {
+      font-size: 8px;
+      color: var(--primary);
+      letter-spacing: 2px;
+      font-weight: 600;
+    }
+
+    .style-4 .issue-num {
+      font-size: 9px;
+      color: var(--text-light);
+      font-family: 'Georgia', serif;
+    }
+
+    .style-4 .card {
+      flex: 1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .style-4 .card .main-title {
+      font-size: 28px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .style-4 .card .main-title .accent {
+      color: var(--primary);
+    }
+
+    .style-4 .card .divider {
+      width: 25px;
+      height: 2px;
+      background: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .style-4 .card .desc {
+      font-size: 11px;
+      color: var(--text-light);
+      line-height: 1.6;
+    }
+
+    .style-4 .card .meta {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: #aaa;
+    }
+
+    /* ==================== 模板5：顶部色块 ==================== */
+    .style-5 {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .style-5 .top-block {
+      height: 100px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .style-5 .top-block .number {
+      font-family: 'Georgia', serif;
+      font-size: 60px;
+      color: rgba(255,255,255,0.2);
+      font-weight: 300;
+      position: absolute;
+      right: 15px;
+      bottom: 5px;
+    }
+
+    .style-5 .top-block .tag {
+      font-size: 9px;
+      color: #fff;
+      letter-spacing: 3px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-5 .content {
+      flex: 1;
+      padding: 25px 20px;
+    }
+
+    .style-5 .main-title {
+      font-size: 30px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 15px;
+    }
+
+    .style-5 .subtitle {
+      font-size: 11px;
+      color: var(--text-light);
+      line-height: 1.7;
+      margin-bottom: 15px;
+    }
+
+    .style-5 .tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .style-5 .tags span {
+      font-size: 8px;
+      color: var(--primary);
+      padding: 4px 10px;
+      border: 1px solid var(--bg-alt);
+      background: var(--bg);
+    }
+
+    .style-5 .bottom-line {
+      margin-top: auto;
+      padding-top: 15px;
+      border-top: 1px solid var(--bg-alt);
+      font-size: 8px;
+      color: var(--text-light);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ==================== 模板6：边框包围 ==================== */
+    .style-6 {
+      background: var(--bg);
+      padding: 15px;
+    }
+
+    .style-6 .border-box {
+      height: 100%;
+      border: 2px solid var(--primary);
+      padding: 20px 15px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .style-6 .border-box::before,
+    .style-6 .border-box::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+    }
+
+    .style-6 .border-box::before { top: -4px; left: -4px; }
+    .style-6 .border-box::after { bottom: -4px; right: -4px; }
+
+    .style-6 .top-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: var(--text-light);
+      margin-bottom: 20px;
+    }
+
+    .style-6 .main-title {
+      font-size: 28px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .style-6 .center-divider {
+      width: 40px;
+      height: 2px;
+      background: var(--primary);
+      margin: 0 auto 15px;
+    }
+
+    .style-6 .subtitle {
+      font-size: 11px;
+      color: var(--text-light);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    .style-6 .bottom-tags {
+      margin-top: auto;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .style-6 .bottom-tags span {
+      font-size: 8px;
+      color: var(--primary);
+      letter-spacing: 1px;
+    }
+
+    /* 加载提示 */
+    .loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .loading.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .loading-text {
+      color: #fff;
+      font-size: 14px;
+      letter-spacing: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>小红书封面生成器</h1>
+    <p>输入文案 · 选择版式 · 导出图片</p>
+  </div>
+
+  <div class="container">
+    <!-- 控制面板 -->
+    <div class="control-panel">
+      <!-- 配色选择 -->
+      <div class="panel-section">
+        <div class="section-title">配色方案</div>
+        <div class="theme-options">
+          <div class="theme-btn warm active" data-theme="diary" onclick="setTheme('diary')">
+            <span>暖色 · 日记</span>
+          </div>
+          <div class="theme-btn cool" data-theme="observe" onclick="setTheme('observe')">
+            <span>冷色 · 观察</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 版式选择 -->
+      <div class="panel-section">
+        <div class="section-title">版式风格</div>
+        <div class="option-grid">
+          <div class="option-btn active" data-style="1" onclick="setStyle(1)">大字标题</div>
+          <div class="option-btn" data-style="2" onclick="setStyle(2)">左右分栏</div>
+          <div class="option-btn" data-style="3" onclick="setStyle(3)">居中大字</div>
+          <div class="option-btn" data-style="4" onclick="setStyle(4)">卡片层叠</div>
+          <div class="option-btn" data-style="5" onclick="setStyle(5)">顶部色块</div>
+          <div class="option-btn" data-style="6" onclick="setStyle(6)">边框包围</div>
+        </div>
+      </div>
+
+      <!-- 文案输入 -->
+      <div class="panel-section">
+        <div class="section-title">文案内容</div>
+
+        <div class="form-group">
+          <label>主标题</label>
+          <input type="text" id="mainTitle" placeholder="转型日记" value="转型日记" oninput="updatePreview()">
+        </div>
+
+        <div class="form-group">
+          <label>副标题 / 描述</label>
+          <textarea id="subtitle" placeholder="记录每一次成长与蜕变" oninput="updatePreview()">记录每一次成长与蜕变</textarea>
+        </div>
+
+        <div class="form-group">
+          <label>天数 / 期数</label>
+          <input type="text" id="dayNumber" placeholder="88" value="88" oninput="updatePreview()">
+        </div>
+
+        <div class="form-group">
+          <label>日期</label>
+          <input type="text" id="dateText" placeholder="2026.03.21" oninput="updatePreview()">
+        </div>
+
+        <div class="form-group">
+          <label>顶部标签 (如 DIARY / INSIGHT)</label>
+          <input type="text" id="topTag" placeholder="DIARY" value="DIARY" oninput="updatePreview()">
+        </div>
+
+        <div class="form-group">
+          <label>底部标签 (用空格分隔)</label>
+          <input type="text" id="bottomTags" placeholder="#职场转型 #成长记录" value="#职场转型 #成长记录" oninput="updatePreview()">
+        </div>
+      </div>
+
+      <!-- 导出按钮 -->
+      <button class="export-btn" onclick="exportImage()">
+        导出 PNG 图片
+      </button>
+    </div>
+
+    <!-- 预览区域 -->
+    <div class="preview-panel">
+      <div class="preview-title">实时预览</div>
+      <div class="cover-wrapper">
+        <div id="cover" class="cover theme-diary style-1">
+          <!-- 内容由 JS 动态生成 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载提示 -->
+  <div class="loading" id="loading">
+    <div class="loading-text">正在生成图片...</div>
+  </div>
+
+  <script>
+    // 当前状态
+    let currentTheme = 'diary';
+    let currentStyle = 1;
+
+    // 配色方案
+    const themes = {
+      diary: {
+        name: '转型日记',
+        tag: 'DIARY',
+        bottomTag: 'DAY'
+      },
+      observe: {
+        name: '行业观察',
+        tag: 'INSIGHT',
+        bottomTag: 'ISSUE'
+      }
+    };
+
+    // 设置配色
+    function setTheme(theme) {
+      currentTheme = theme;
+
+      // 更新按钮状态
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === theme);
+      });
+
+      // 更新封面样式
+      const cover = document.getElementById('cover');
+      cover.className = `cover theme-${theme} style-${currentStyle}`;
+
+      // 更新导出按钮颜色
+      const exportBtn = document.querySelector('.export-btn');
+      exportBtn.classList.toggle('cool-theme', theme === 'observe');
+
+      // 更新表单默认值
+      if (!document.getElementById('topTag').value || document.getElementById('topTag').value === 'DIARY' || document.getElementById('topTag').value === 'INSIGHT') {
+        document.getElementById('topTag').value = themes[theme].tag;
+      }
+
+      updatePreview();
+    }
+
+    // 设置版式
+    function setStyle(style) {
+      currentStyle = style;
+
+      // 更新按钮状态
+      document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.style) === style);
+      });
+
+      // 更新封面样式
+      const cover = document.getElementById('cover');
+      cover.className = `cover theme-${currentTheme} style-${style}`;
+
+      updatePreview();
+    }
+
+    // 获取表单数据
+    function getFormData() {
+      return {
+        mainTitle: document.getElementById('mainTitle').value || '标题',
+        subtitle: document.getElementById('subtitle').value || '副标题',
+        dayNumber: document.getElementById('dayNumber').value || '1',
+        dateText: document.getElementById('dateText').value || new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        topTag: document.getElementById('topTag').value || themes[currentTheme].tag,
+        bottomTags: document.getElementById('bottomTags').value.split(' ').filter(t => t)
+      };
+    }
+
+    // 更新预览
+    function updatePreview() {
+      const data = getFormData();
+      const cover = document.getElementById('cover');
+
+      // 处理标题换行
+      const titleHtml = data.mainTitle.replace(/<br>/g, '<br>').split('').join('').replace(/(.{2})/g, '$1<br>').replace(/<br>$/g, '');
+      const titleLines = data.mainTitle.split('<br>').join('\n').split('\n');
+      const titleHtml2 = titleLines.map(line => line + '<br>').join('').replace(/<br>$/g, '');
+
+      // 处理副标题换行
+      const subtitleLines = data.subtitle.split('\n');
+      const subtitleHtml = subtitleLines.join('<br>');
+
+      // 标签HTML
+      const tagsHtml = data.bottomTags.map(tag => `<span>${tag}</span>`).join('');
+
+      // 根据版式生成内容
+      switch (currentStyle) {
+        case 1:
+          cover.innerHTML = `
+            <div class="top-bar">
+              <div class="tag">${data.topTag}</div>
+              <div class="date">${data.dateText}</div>
+            </div>
+            <div class="main-area">
+              <div class="main-title">${titleHtml2}</div>
+              <div class="divider"></div>
+              <div class="subtitle">${subtitleHtml}</div>
+            </div>
+            <div class="big-number">${data.dayNumber}</div>
+            <div class="bottom-info">
+              <span>${themes[currentTheme].bottomTag} ${data.dayNumber}</span>
+              <span>VOL.${new Date().getFullYear()}</span>
+            </div>
+          `;
+          break;
+
+        case 2:
+          cover.innerHTML = `
+            <div class="left-bar"></div>
+            <div class="content">
+              <div class="category-badge">${themes[currentTheme].name}</div>
+              <div class="main-title">第<span class="highlight">${data.dayNumber}</span>天<br>${data.mainTitle.split('<br>')[0]}</div>
+              <div class="desc">${subtitleHtml}</div>
+              <div class="stats-row">
+                <div class="stat-item">
+                  <div class="num">${data.dayNumber}</div>
+                  <div class="label">天数</div>
+                </div>
+                <div class="stat-item">
+                  <div class="num">365</div>
+                  <div class="label">目标</div>
+                </div>
+                <div class="stat-item">
+                  <div class="num">${Math.round(parseInt(data.dayNumber) / 365 * 100)}%</div>
+                  <div class="label">进度</div>
+                </div>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 3:
+          cover.innerHTML = `
+            <div class="corner-decor tl"></div>
+            <div class="corner-decor tr"></div>
+            <div class="corner-decor bl"></div>
+            <div class="corner-decor br"></div>
+            <div class="content">
+              <div class="eyebrow">${data.topTag}</div>
+              <div class="main-title">${titleHtml2}</div>
+              <div class="divider"></div>
+              <div class="subtitle">${subtitleHtml}</div>
+            </div>
+            <div class="bottom-tag">${themes[currentTheme].bottomTag} ${data.dayNumber} / 100</div>
+          `;
+          break;
+
+        case 4:
+          cover.innerHTML = `
+            <div class="header">
+              <div class="brand-tag">${data.topTag}</div>
+              <div class="issue-num">NO.${data.dayNumber}</div>
+            </div>
+            <div class="card">
+              <div class="main-title">${titleHtml2.split('<br>').map((line, i, arr) => {
+                if (i === arr.length - 1) return `<span class="accent">${line}</span>`;
+                return line;
+              }).join('<br>')}</div>
+              <div class="divider"></div>
+              <div class="desc">${subtitleHtml}<br><br>第${data.dayNumber}天，我学到了什么？</div>
+              <div class="meta">
+                <span>${data.dateText}</span>
+                <span>阅读全文 →</span>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 5:
+          cover.innerHTML = `
+            <div class="top-block">
+              <div class="tag">${themes[currentTheme].name} · ${themes[currentTheme].bottomTag} ${data.dayNumber}</div>
+              <div class="number">${data.dayNumber}</div>
+            </div>
+            <div class="content">
+              <div class="main-title">${subtitleHtml.split('<br>')[0]}<br>的第${data.dayNumber}天</div>
+              <div class="subtitle">${subtitleHtml}</div>
+              <div class="tags">${tagsHtml}</div>
+              <div class="bottom-line">
+                <span>${data.dateText}</span>
+                <span>${data.dayNumber}/365</span>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 6:
+          cover.innerHTML = `
+            <div class="border-box">
+              <div class="top-info">
+                <span>${data.topTag}</span>
+                <span>${themes[currentTheme].bottomTag} ${data.dayNumber}</span>
+              </div>
+              <div class="main-title">${titleHtml2}</div>
+              <div class="center-divider"></div>
+              <div class="subtitle">${subtitleHtml}</div>
+              <div class="bottom-tags">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+      }
+    }
+
+    // 导出图片
+    async function exportImage() {
+      const loading = document.getElementById('loading');
+      loading.classList.add('show');
+
+      try {
+        const cover = document.getElementById('cover');
+
+        // 使用 html2canvas 生成图片
+        const canvas = await html2canvas(cover, {
+          scale: 3, // 高清输出
+          useCORS: true,
+          backgroundColor: null
+        });
+
+        // 转换为 PNG 并下载
+        const link = document.createElement('a');
+        link.download = `小红书封面_${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+      } catch (error) {
+        console.error('导出失败:', error);
+        alert('导出失败，请重试');
+      } finally {
+        loading.classList.remove('show');
+      }
+    }
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      // 设置默认日期
+      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+      document.getElementById('dateText').value = today;
+
+      updatePreview();
+    });
+  </script>
+
+</body>
+</html>
