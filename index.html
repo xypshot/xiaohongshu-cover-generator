@@ -1282,18 +1282,13 @@
         <div class="section-title">文案内容</div>
 
         <div class="form-group">
-          <label>主标题</label>
-          <input type="text" id="mainTitle" placeholder="AI工具" value="AI工具" oninput="updatePreview()">
+          <label>主标题 (换行自动分行显示)</label>
+          <textarea id="mainTitle" placeholder="AI工具" oninput="updatePreview()" style="min-height:80px">AI工具</textarea>
         </div>
 
         <div class="form-group">
           <label>副标题 / 描述</label>
           <textarea id="subtitle" placeholder="让效率提升10倍" oninput="updatePreview()">让效率提升10倍</textarea>
-        </div>
-
-        <div class="form-group">
-          <label>天数 / 期数</label>
-          <input type="text" id="dayNumber" placeholder="1" value="1" oninput="updatePreview()">
         </div>
 
         <div class="form-group">
@@ -1420,7 +1415,6 @@
       return {
         mainTitle: document.getElementById('mainTitle').value || '标题',
         subtitle: document.getElementById('subtitle').value || '副标题',
-        dayNumber: document.getElementById('dayNumber').value || '1',
         dateText: document.getElementById('dateText').value || new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
         topTag: document.getElementById('topTag').value || themes[currentTheme].tag,
         bottomTags: document.getElementById('bottomTags').value.split(' ').filter(t => t)
@@ -1455,10 +1449,9 @@
               <div class="divider"></div>
               <div class="subtitle">${subtitleHtml}</div>
             </div>
-            <div class="big-number">${data.dayNumber}</div>
             <div class="bottom-info">
-              <span>${themes[currentTheme].bottomTag} ${data.dayNumber}</span>
-              <span>VOL.${new Date().getFullYear()}</span>
+              <span>${data.topTag}</span>
+              <span>${data.dateText}</span>
             </div>
           `;
           break;
@@ -1468,20 +1461,20 @@
             <div class="left-bar"></div>
             <div class="content">
               <div class="category-badge">${themes[currentTheme].name}</div>
-              <div class="main-title">第<span class="highlight">${data.dayNumber}</span>期<br>${data.mainTitle}</div>
+              <div class="main-title">${titleHtml2}</div>
               <div class="desc">${subtitleHtml}</div>
               <div class="stats-row">
                 <div class="stat-item">
-                  <div class="num">${data.dayNumber}</div>
-                  <div class="label">期数</div>
+                  <div class="num">${data.bottomTags[0] || '干货'}</div>
+                  <div class="label">分类</div>
                 </div>
                 <div class="stat-item">
-                  <div class="num">100</div>
-                  <div class="label">目标</div>
+                  <div class="num">${data.bottomTags[1] || '推荐'}</div>
+                  <div class="label">标签</div>
                 </div>
                 <div class="stat-item">
-                  <div class="num">${Math.min(100, Math.round(parseInt(data.dayNumber)))}%</div>
-                  <div class="label">进度</div>
+                  <div class="num">${data.bottomTags[2] || '收藏'}</div>
+                  <div class="label">操作</div>
                 </div>
               </div>
             </div>
@@ -1500,7 +1493,7 @@
               <div class="divider"></div>
               <div class="subtitle">${subtitleHtml}</div>
             </div>
-            <div class="bottom-tag">${themes[currentTheme].bottomTag} ${data.dayNumber}</div>
+            <div class="bottom-tag">${data.dateText}</div>
           `;
           break;
 
@@ -1508,7 +1501,7 @@
           cover.innerHTML = `
             <div class="header">
               <div class="brand-tag">${data.topTag}</div>
-              <div class="issue-num">NO.${data.dayNumber}</div>
+              <div class="issue-num">${data.dateText}</div>
             </div>
             <div class="card">
               <div class="main-title">${titleHtml2.split('<br>').map((line, i, arr) => {
@@ -1528,8 +1521,7 @@
         case 5:
           cover.innerHTML = `
             <div class="top-block">
-              <div class="tag">${themes[currentTheme].name} · ${themes[currentTheme].bottomTag} ${data.dayNumber}</div>
-              <div class="number">${data.dayNumber}</div>
+              <div class="tag">${themes[currentTheme].name}</div>
             </div>
             <div class="content">
               <div class="main-title">${titleHtml2}</div>
@@ -1537,7 +1529,7 @@
               <div class="tags">${tagsHtml}</div>
               <div class="bottom-line">
                 <span>${data.dateText}</span>
-                <span>${data.dayNumber}/100</span>
+                <span>${data.topTag}</span>
               </div>
             </div>
           `;
@@ -1548,7 +1540,7 @@
             <div class="border-box">
               <div class="top-info">
                 <span>${data.topTag}</span>
-                <span>${themes[currentTheme].bottomTag} ${data.dayNumber}</span>
+                <span>${data.dateText}</span>
               </div>
               <div class="main-title">${titleHtml2}</div>
               <div class="center-divider"></div>
@@ -1564,7 +1556,7 @@
             <div class="glow-orb cyan"></div>
             <div class="top-label">
               <div class="ai-badge">AI POWERED</div>
-              <div class="version">v${data.dayNumber}.0</div>
+              <div class="version">${data.topTag}</div>
             </div>
             <div class="main-content">
               <div class="main-title"><span class="highlight">${data.mainTitle.split('\n')[0]}</span>${data.mainTitle.split('\n')[1] ? '<br>' + data.mainTitle.split('\n')[1] : ''}</div>
@@ -1604,7 +1596,6 @@
             <div class="cute-decor d2">🌟</div>
             <div class="top-section">
               <div class="category-pill">${data.topTag}</div>
-              <div class="day-badge">DAY ${data.dayNumber}</div>
             </div>
             <div class="main-title">${data.mainTitle.split('\n').map((line, i) => `<span class="highlight-text">${line}</span>`).join('<br>')}</div>
             <div class="subtitle">${subtitleHtml}</div>
@@ -1628,7 +1619,6 @@
             <div class="content">
               <div class="top-row">
                 <div class="type-tag">${data.topTag}</div>
-                <div class="number-badge">${data.dayNumber}</div>
               </div>
               <div class="main-title">${data.mainTitle.split('\n').map((line, i) => i === 0 ? `<span class="red">${line}</span>` : line).join('<br>')}</div>
               <div class="points-list">
