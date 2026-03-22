@@ -1227,6 +1227,180 @@
       font-size: 14px;
       letter-spacing: 2px;
     }
+
+    /* ==================== 表情选择器 ==================== */
+    .emoji-picker-container {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .emoji-picker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .emoji-picker-title {
+      font-size: 12px;
+      color: #888;
+      letter-spacing: 2px;
+    }
+
+    .emoji-toggle-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #888;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .emoji-toggle-btn:hover {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    .emoji-panel {
+      display: none;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 15px;
+    }
+
+    .emoji-panel.show {
+      display: block;
+    }
+
+    .emoji-category {
+      margin-bottom: 10px;
+    }
+
+    .emoji-category-title {
+      font-size: 10px;
+      color: #666;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+    }
+
+    .emoji-item {
+      font-size: 18px;
+      padding: 6px;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .emoji-item:hover {
+      background: rgba(255,255,255,0.15);
+      transform: scale(1.2);
+    }
+
+    .emoji-item:active {
+      transform: scale(1.1);
+    }
+
+    /* 草稿编辑区 */
+    .draft-container {
+      margin-top: 15px;
+    }
+
+    .draft-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .draft-title {
+      font-size: 11px;
+      color: #666;
+    }
+
+    .draft-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .draft-action-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #888;
+      font-size: 10px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .draft-action-btn:hover {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+
+    .draft-textarea {
+      width: 100%;
+      min-height: 120px;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      padding: 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.6;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+
+    .draft-textarea:focus {
+      outline: none;
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .draft-textarea::placeholder {
+      color: #444;
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 10px;
+      color: #555;
+      margin-top: 4px;
+    }
+
+    /* 活动输入框指示 */
+    .form-group.active textarea,
+    .form-group.active input {
+      border-color: var(--accent-color, #c97b4a);
+      box-shadow: 0 0 0 2px rgba(201, 123, 74, 0.2);
+    }
+
+    .active-indicator {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 10px;
+      color: var(--accent-color, #c97b4a);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .form-group.active .active-indicator {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
@@ -1304,6 +1478,165 @@
         <div class="form-group">
           <label>底部标签 (用空格分隔)</label>
           <input type="text" id="bottomTags" placeholder="#AI #效率 #工具" value="#AI #效率 #工具" oninput="updatePreview()">
+        </div>
+
+        <!-- 表情选择器 -->
+        <div class="emoji-picker-container">
+          <div class="emoji-picker-header">
+            <span class="emoji-picker-title">😊 表情选择器</span>
+            <button class="emoji-toggle-btn" onclick="toggleEmojiPanel()">显示/隐藏</button>
+          </div>
+
+          <div class="emoji-panel" id="emojiPanel">
+            <!-- 表情类别1：常用表情 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">常用</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('😊')">😊</span>
+                <span class="emoji-item" onclick="insertEmoji('😂')">😂</span>
+                <span class="emoji-item" onclick="insertEmoji('🥰')">🥰</span>
+                <span class="emoji-item" onclick="insertEmoji('😍')">😍</span>
+                <span class="emoji-item" onclick="insertEmoji('🤣')">🤣</span>
+                <span class="emoji-item" onclick="insertEmoji('😭')">😭</span>
+                <span class="emoji-item" onclick="insertEmoji('😅')">😅</span>
+                <span class="emoji-item" onclick="insertEmoji('😘')">😘</span>
+              </div>
+            </div>
+
+            <!-- 表情类别2：表情2 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">更多表情</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('🥺')">🥺</span>
+                <span class="emoji-item" onclick="insertEmoji('😤')">😤</span>
+                <span class="emoji-item" onclick="insertEmoji('😨')">😨</span>
+                <span class="emoji-item" onclick="insertEmoji('🤔')">🤔</span>
+                <span class="emoji-item" onclick="insertEmoji('💀')">💀</span>
+                <span class="emoji-item" onclick="insertEmoji('😴')">😴</span>
+                <span class="emoji-item" onclick="insertEmoji('🤗')">🤗</span>
+                <span class="emoji-item" onclick="insertEmoji('😎')">😎</span>
+              </div>
+            </div>
+
+            <!-- 表情类别3：手势 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">手势</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('👍')">👍</span>
+                <span class="emoji-item" onclick="insertEmoji('👎')">👎</span>
+                <span class="emoji-item" onclick="insertEmoji('👏')">👏</span>
+                <span class="emoji-item" onclick="insertEmoji('🙌')">🙌</span>
+                <span class="emoji-item" onclick="insertEmoji('💪')">💪</span>
+                <span class="emoji-item" onclick="insertEmoji('✌️')">✌️</span>
+                <span class="emoji-item" onclick="insertEmoji('🤞')">🤞</span>
+                <span class="emoji-item" onclick="insertEmoji('👌')">👌</span>
+              </div>
+            </div>
+
+            <!-- 表情类别4：爱心 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">爱心</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('❤️')">❤️</span>
+                <span class="emoji-item" onclick="insertEmoji('🧡')">🧡</span>
+                <span class="emoji-item" onclick="insertEmoji('💛')">💛</span>
+                <span class="emoji-item" onclick="insertEmoji('💚')">💚</span>
+                <span class="emoji-item" onclick="insertEmoji('💙')">💙</span>
+                <span class="emoji-item" onclick="insertEmoji('💜')">💜</span>
+                <span class="emoji-item" onclick="insertEmoji('💔')">💔</span>
+                <span class="emoji-item" onclick="insertEmoji('💕')">💕</span>
+              </div>
+            </div>
+
+            <!-- 表情类别5：星星闪光 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">星星闪光</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('⭐')">⭐</span>
+                <span class="emoji-item" onclick="insertEmoji('🌟')">🌟</span>
+                <span class="emoji-item" onclick="insertEmoji('✨')">✨</span>
+                <span class="emoji-item" onclick="insertEmoji('💫')">💫</span>
+                <span class="emoji-item" onclick="insertEmoji('🔥')">🔥</span>
+                <span class="emoji-item" onclick="insertEmoji('💯')">💯</span>
+                <span class="emoji-item" onclick="insertEmoji('💥')">💥</span>
+                <span class="emoji-item" onclick="insertEmoji('⚡')">⚡</span>
+              </div>
+            </div>
+
+            <!-- 表情类别6：庆祝 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">庆祝</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('🎉')">🎉</span>
+                <span class="emoji-item" onclick="insertEmoji('🎊')">🎊</span>
+                <span class="emoji-item" onclick="insertEmoji('🎁')">🎁</span>
+                <span class="emoji-item" onclick="insertEmoji('🏆')">🏆</span>
+                <span class="emoji-item" onclick="insertEmoji('🥇')">🥇</span>
+                <span class="emoji-item" onclick="insertEmoji('🎈')">🎈</span>
+                <span class="emoji-item" onclick="insertEmoji('🎀')">🎀</span>
+                <span class="emoji-item" onclick="insertEmoji('🪅')">🪅</span>
+              </div>
+            </div>
+
+            <!-- 表情类别7：符号 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">符号</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('✅')">✅</span>
+                <span class="emoji-item" onclick="insertEmoji('❌')">❌</span>
+                <span class="emoji-item" onclick="insertEmoji('❓')">❓</span>
+                <span class="emoji-item" onclick="insertEmoji('❗')">❗</span>
+                <span class="emoji-item" onclick="insertEmoji('⭕')">⭕</span>
+                <span class="emoji-item" onclick="insertEmoji('🚫')">🚫</span>
+                <span class="emoji-item" onclick="insertEmoji('💯')">💯</span>
+                <span class="emoji-item" onclick="insertEmoji('🔝')">🔝</span>
+              </div>
+            </div>
+
+            <!-- 表情类别8：工具 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">工具/办公</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('📝')">📝</span>
+                <span class="emoji-item" onclick="insertEmoji('📌')">📌</span>
+                <span class="emoji-item" onclick="insertEmoji('💡')">💡</span>
+                <span class="emoji-item" onclick="insertEmoji('🎯')">🎯</span>
+                <span class="emoji-item" onclick="insertEmoji('📊')">📊</span>
+                <span class="emoji-item" onclick="insertEmoji('📈')">📈</span>
+                <span class="emoji-item" onclick="insertEmoji('💼')">💼</span>
+                <span class="emoji-item" onclick="insertEmoji('📱')">📱</span>
+              </div>
+            </div>
+
+            <!-- 表情类别9：AI/科技 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">AI/科技</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('🤖')">🤖</span>
+                <span class="emoji-item" onclick="insertEmoji('🧠')">🧠</span>
+                <span class="emoji-item" onclick="insertEmoji('💻')">💻</span>
+                <span class="emoji-item" onclick="insertEmoji('🚀')">🚀</span>
+                <span class="emoji-item" onclick="insertEmoji('⚡')">⚡</span>
+                <span class="emoji-item" onclick="insertEmoji('🔮')">🔮</span>
+                <span class="emoji-item" onclick="insertEmoji('🛠️')">🛠️</span>
+                <span class="emoji-item" onclick="insertEmoji('⚙️')">⚙️</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 草稿编辑区 -->
+          <div class="draft-container">
+            <div class="draft-header">
+              <span class="draft-title">📝 文案草稿</span>
+              <div class="draft-actions">
+                <button class="draft-action-btn" onclick="copyDraft()">复制</button>
+                <button class="draft-action-btn" onclick="clearDraft()">清空</button>
+                <button class="draft-action-btn" onclick="applyToTitle()">应用到标题</button>
+              </div>
+            </div>
+            <textarea class="draft-textarea" id="draftArea" placeholder="在这里编写你的小红书文案草稿...&#10;&#10;点击上方表情可以插入到当前光标位置&#10;支持换行和表情混合使用" oninput="updateCharCount()"></textarea>
+            <div class="char-count"><span id="charCount">0</span> 字</div>
+          </div>
         </div>
       </div>
 
@@ -1680,7 +2013,94 @@
       document.getElementById('dateText').value = today;
 
       updatePreview();
+      updateCharCount();
     });
+
+    // ==================== 表情选择器功能 ====================
+    let activeInput = null; // 当前激活的输入框
+
+    // 切换表情面板显示
+    function toggleEmojiPanel() {
+      const panel = document.getElementById('emojiPanel');
+      panel.classList.toggle('show');
+    }
+
+    // 插入表情到当前激活的输入框
+    function insertEmoji(emoji) {
+      // 优先使用草稿框，如果没有焦点则使用草稿框
+      const draftArea = document.getElementById('draftArea');
+
+      if (document.activeElement && document.activeElement.classList.contains('draft-textarea')) {
+        // 插入到草稿框
+        insertAtCursor(document.activeElement, emoji);
+        updateCharCount();
+      } else if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) {
+        // 插入到其他输入框
+        insertAtCursor(document.activeElement, emoji);
+        updatePreview();
+      } else {
+        // 默认插入到草稿框
+        insertAtCursor(draftArea, emoji);
+        updateCharCount();
+      }
+    }
+
+    // 在光标位置插入文字
+    function insertAtCursor(element, text) {
+      const start = element.selectionStart;
+      const end = element.selectionEnd;
+      const value = element.value;
+
+      element.value = value.substring(0, start) + text + value.substring(end);
+      element.selectionStart = element.selectionEnd = start + text.length;
+      element.focus();
+    }
+
+    // 更新字数统计
+    function updateCharCount() {
+      const draftArea = document.getElementById('draftArea');
+      const charCount = document.getElementById('charCount');
+      charCount.textContent = draftArea.value.length;
+    }
+
+    // 复制草稿
+    function copyDraft() {
+      const draftArea = document.getElementById('draftArea');
+      draftArea.select();
+      document.execCommand('copy');
+
+      // 显示复制成功提示
+      const btn = event.target;
+      const originalText = btn.textContent;
+      btn.textContent = '已复制!';
+      setTimeout(() => {
+        btn.textContent = originalText;
+      }, 1500);
+    }
+
+    // 清空草稿
+    function clearDraft() {
+      const draftArea = document.getElementById('draftArea');
+      draftArea.value = '';
+      updateCharCount();
+    }
+
+    // 应用草稿到主标题
+    function applyToTitle() {
+      const draftArea = document.getElementById('draftArea');
+      const mainTitle = document.getElementById('mainTitle');
+
+      mainTitle.value = draftArea.value;
+      updatePreview();
+
+      // 显示成功提示
+      const btn = event.target;
+      const originalText = btn.textContent;
+      btn.textContent = '已应用!';
+      setTimeout(() => {
+        btn.textContent = originalText;
+      }, 1500);
+    }
   </script>
 
 </body>
