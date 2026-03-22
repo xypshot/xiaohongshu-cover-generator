@@ -1312,21 +1312,47 @@
       transform: scale(1.1);
     }
 
-    /* 草稿编辑区 */
+    /* 草稿编辑区 - 右下角固定定位，支持拖拽 */
     .draft-container {
-      margin-top: 15px;
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: 420px;
+      min-width: 300px;
+      max-width: calc(100vw - 40px);
+      background: rgba(20, 20, 20, 0.95);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 16px;
+      z-index: 1001;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      resize: both;
+      overflow: auto;
     }
 
     .draft-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 8px;
+      margin-bottom: 12px;
+      cursor: move;
+      user-select: none;
+      padding: 4px 0;
+    }
+
+    .draft-header:hover {
+      background: rgba(255,255,255,0.05);
+      border-radius: 6px;
+      margin-left: -8px;
+      margin-right: -8px;
+      padding: 4px 8px;
     }
 
     .draft-title {
-      font-size: 11px;
-      color: #666;
+      font-size: 13px;
+      color: #aaa;
+      font-weight: 500;
     }
 
     .draft-actions {
@@ -1335,32 +1361,33 @@
     }
 
     .draft-action-btn {
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.1);
-      color: #888;
-      font-size: 10px;
-      padding: 4px 10px;
-      border-radius: 4px;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #aaa;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 6px;
       cursor: pointer;
       transition: all 0.2s;
     }
 
     .draft-action-btn:hover {
-      background: rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.15);
       color: #fff;
+      border-color: rgba(255,255,255,0.3);
     }
 
     .draft-textarea {
       width: 100%;
-      min-height: 120px;
-      background: rgba(0,0,0,0.3);
+      min-height: 300px;
+      background: rgba(0,0,0,0.4);
       border: 1px solid rgba(255,255,255,0.1);
-      border-radius: 6px;
-      padding: 12px;
+      border-radius: 8px;
+      padding: 14px;
       color: #fff;
       font-family: inherit;
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.8;
       resize: vertical;
       transition: border-color 0.2s;
     }
@@ -1368,17 +1395,29 @@
     .draft-textarea:focus {
       outline: none;
       border-color: rgba(255,255,255,0.3);
+      background: rgba(0,0,0,0.5);
     }
 
     .draft-textarea::placeholder {
-      color: #444;
+      color: #555;
     }
 
     .char-count {
       text-align: right;
+      font-size: 11px;
+      color: #666;
+      margin-top: 8px;
+    }
+
+    .drag-hint {
       font-size: 10px;
       color: #555;
-      margin-top: 4px;
+      margin-left: 8px;
+      letter-spacing: 2px;
+    }
+
+    .draft-container:hover .drag-hint {
+      color: #888;
     }
 
     /* 活动输入框指示 */
@@ -1623,20 +1662,6 @@
               </div>
             </div>
           </div>
-
-          <!-- 草稿编辑区 -->
-          <div class="draft-container">
-            <div class="draft-header">
-              <span class="draft-title">📝 文案草稿</span>
-              <div class="draft-actions">
-                <button class="draft-action-btn" onclick="copyDraft()">复制</button>
-                <button class="draft-action-btn" onclick="clearDraft()">清空</button>
-                <button class="draft-action-btn" onclick="applyToTitle()">应用到标题</button>
-              </div>
-            </div>
-            <textarea class="draft-textarea" id="draftArea" placeholder="在这里编写你的小红书文案草稿...&#10;&#10;点击上方表情可以插入到当前光标位置&#10;支持换行和表情混合使用" oninput="updateCharCount()"></textarea>
-            <div class="char-count"><span id="charCount">0</span> 字</div>
-          </div>
         </div>
       </div>
 
@@ -1660,6 +1685,23 @@
   <!-- 加载提示 -->
   <div class="loading" id="loading">
     <div class="loading-text">正在生成图片...</div>
+  </div>
+
+  <!-- 草稿编辑区 - 固定在右下角，可拖拽移动 -->
+  <div class="draft-container" id="draftContainer">
+    <div class="draft-header" title="拖拽此处可移动">
+      <span class="draft-title">📝 文案草稿 <span class="drag-hint">⋮⋮</span></span>
+      <div class="draft-actions">
+        <button class="draft-action-btn" onclick="copyDraft()">复制</button>
+        <button class="draft-action-btn" onclick="clearDraft()">清空</button>
+        <button class="draft-action-btn" onclick="applyToTitle()">应用到标题</button>
+      </div>
+    </div>
+    <textarea class="draft-textarea" id="draftArea" placeholder="在这里编写你的小红书文案草稿...
+
+点击上方表情可以插入到当前光标位置
+支持换行和表情混合使用" oninput="updateCharCount()"></textarea>
+    <div class="char-count"><span id="charCount">0</span> 字</div>
   </div>
 
   <script>
@@ -2014,7 +2056,66 @@
 
       updatePreview();
       updateCharCount();
+
+      // 初始化拖拽功能
+      initDraftDrag();
     });
+
+    // ==================== 草稿框拖拽功能 ====================
+    function initDraftDrag() {
+      const draftContainer = document.querySelector('.draft-container');
+      const draftHeader = document.querySelector('.draft-header');
+
+      if (!draftContainer || !draftHeader) return;
+
+      let isDragging = false;
+      let startX, startY, startRight, startBottom;
+
+      draftHeader.addEventListener('mousedown', (e) => {
+        // 如果点击的是按钮，不触发拖拽
+        if (e.target.closest('.draft-action-btn')) return;
+
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+
+        const rect = draftContainer.getBoundingClientRect();
+        startRight = window.innerWidth - rect.right;
+        startBottom = window.innerHeight - rect.bottom;
+
+        draftContainer.style.transition = 'none';
+        e.preventDefault();
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+
+        const deltaX = startX - e.clientX;
+        const deltaY = startY - e.clientY;
+
+        let newRight = startRight + deltaX;
+        let newBottom = startBottom + deltaY;
+
+        // 边界限制
+        const minRight = 0;
+        const minBottom = 0;
+        const maxRight = window.innerWidth - draftContainer.offsetWidth - 20;
+        const maxBottom = window.innerHeight - draftContainer.offsetHeight - 20;
+
+        newRight = Math.max(minRight, Math.min(maxRight, newRight));
+        newBottom = Math.max(minBottom, Math.min(maxBottom, newBottom));
+
+        draftContainer.style.right = newRight + 'px';
+        draftContainer.style.bottom = newBottom + 'px';
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (isDragging) {
+          isDragging = false;
+          draftContainer.style.transition = '';
+        }
+      });
+    }
 
     // ==================== 表情选择器功能 ====================
     let activeInput = null; // 当前激活的输入框
