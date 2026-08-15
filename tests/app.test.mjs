@@ -1,32 +1,50 @@
-﻿import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const html = readFileSync('index.html', 'utf8');
 const readme = readFileSync('README.md', 'utf8');
 
-// 新版式：必须提供 5 套可切换的新封面
-for (const style of [10, 11, 12, 13, 14]) {
-  if (!html.includes(`data-style="${style}"`)) throw new Error(`缺少新版式 ${style}`);
+// V2 核心标记
+for (const token of [
+  '版面模板 V2.0',
+  'dataset.templateId = template.id',
+  'id="mainTitle"',
+  'id="subtitle"',
+  'id="dateText"',
+  'id="seriesName"',
+  'saveTemplate()',
+  'resetTemplate()',
+  'renderCoverCanvas',
+  'resize-handle',
+  'width-btn',
+  'maxWidth',
+  'grid-template-columns: repeat(3, minmax(0, 1fr))',
+  'LOCAL_COVER_DATA',
+  'assets/covers/local-data.js',
+  'xhs-cover-v2-templates',
+  'xhs-cover-v2-current',
+  'class="draft-container"'
+]) {
+  if (!html.includes(token)) throw new Error(`缺少 V2 标记：${token}`);
 }
 
-// 右下角文案坞：新版式共享固定右下角区域
-if (!html.includes('.copy-dock')) throw new Error('缺少右下角文案坞样式');
-
-// 移动端：必须包含动作栏与安全区适配
-if (!html.includes('.action-bar')) throw new Error('缺少移动端动作栏');
-if (!html.includes('env(safe-area-inset-bottom)')) throw new Error('缺少 iOS 安全区适配');
-
-// 保存能力：必须支持选择输出目录、按标题建资料夹、移动端降级下载
-for (const token of ['saveProject(event)', 'showDirectoryPicker', 'getDirectoryHandle', '手机/浏览器下载模式']) {
-  if (!html.includes(token)) throw new Error(`缺少保存能力标记：${token}`);
+if (html.includes('id="styleX"') || html.includes('id="styleY"')) {
+  throw new Error('V2 不应再包含左右 X / 上下 Y 滑杆');
 }
 
-// 文档需要同步实际版式数量
-if (!readme.includes('14 种版式')) throw new Error('README 未更新为 14 种版式');
+// 7 个版面模板与原始封面素材
+for (let i = 1; i <= 7; i += 1) {
+  const id = `cover-${String(i).padStart(2, '0')}`;
+  const file = `assets/covers/${id}.png`;
+  if (!existsSync(file)) throw new Error(`缺少封面素材：${file}`);
+  if (!html.includes(`"${id}"`)) throw new Error(`缺少版面模板配置：${id}`);
+}
 
-// 脚本语法必须可解析
-const script = html.match(/<script>([\s\S]*)<\/script>/)?.[1];
-if (!script) throw new Error('未找到主脚本');
-new Function(script);
-console.log('全部检查通过');
+if (!existsSync('assets/covers/local-data.js')) throw new Error('缺少本地导出数据 local-data.js');
+if (!readme.includes('V2.0') || !readme.includes('版面模板')) throw new Error('README 未同步 V2.0');
 
+// 主脚本必须可解析
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+if (!scripts.length) throw new Error('未找到主脚本');
+new Function(scripts[scripts.length - 1][1]);
 
+console.log('V2 检查通过');

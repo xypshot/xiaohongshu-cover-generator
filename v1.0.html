@@ -1,0 +1,3050 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>小红书封面生成器</title>
+
+  <!-- 字体 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700;900&family=Noto+Serif+SC:wght@400;600;700;900&display=swap" rel="stylesheet">
+
+  <!-- html2canvas 用于导出图片 -->
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: #0a0a0a;
+      min-height: 100vh;
+      color: #fff;
+    }
+
+    /* 顶部标题栏 */
+    .header {
+      padding: 20px;
+      text-align: center;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      background: rgba(0,0,0,0.3);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 4px;
+      margin-bottom: 4px;
+    }
+
+    .header p {
+      font-size: 11px;
+      color: #555;
+      letter-spacing: 1px;
+    }
+
+    /* 主容器 */
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      padding: 20px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    @media (min-width: 900px) {
+      .container {
+        flex-direction: row;
+        align-items: flex-start;
+      }
+    }
+
+    /* 控制面板 */
+    .control-panel {
+      flex: 1;
+      background: rgba(255,255,255,0.03);
+      border-radius: 12px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    .panel-section {
+      margin-bottom: 24px;
+    }
+
+    .panel-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-title {
+      font-size: 12px;
+      color: #888;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* 表单元素 */
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      color: #666;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      padding: 12px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--accent-color, #c97b4a);
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    .form-group input::placeholder,
+    .form-group textarea::placeholder {
+      color: #444;
+    }
+
+    /* 选择器 */
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .option-grid.cols-2 {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .option-btn {
+      padding: 10px 8px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 6px;
+      color: #888;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .option-btn:hover {
+      background: rgba(255,255,255,0.06);
+      border-color: rgba(255,255,255,0.2);
+    }
+
+    .option-btn.active {
+      background: var(--accent-color, #c97b4a);
+      border-color: var(--accent-color, #c97b4a);
+      color: #fff;
+    }
+
+    /* 配色选择器 */
+    .theme-options {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .theme-btn {
+      padding: 12px 8px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      font-size: 11px;
+    }
+
+    .theme-btn.warm {
+      background: linear-gradient(135deg, #faf6f2, #e8b896);
+      color: #2d2418;
+    }
+
+    .theme-btn.cool {
+      background: linear-gradient(135deg, #f2f5f8, #8fbde6);
+      color: #18242d;
+    }
+
+    .theme-btn.neon {
+      background: linear-gradient(135deg, #0f0f23, #1a1a3e);
+      color: #fff;
+      box-shadow: inset 0 0 20px rgba(138, 43, 226, 0.3);
+    }
+
+    .theme-btn.cream {
+      background: linear-gradient(135deg, #fef9f3, #ffecd2);
+      color: #5d4e37;
+    }
+
+    .theme-btn.minimal {
+      background: #fff;
+      color: #111;
+      font-weight: 700;
+    }
+
+    .theme-btn.active {
+      border-color: #fff;
+      transform: scale(1.02);
+    }
+
+    .theme-btn span {
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* 导出按钮 */
+    .export-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(135deg, #c97b4a, #8b4d2a);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 8px;
+    }
+
+    .export-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(201, 123, 74, 0.3);
+    }
+
+    .export-btn.cool-theme {
+      background: linear-gradient(135deg, #4a8fc9, #2a5a8b);
+    }
+
+    .export-btn.neon-theme {
+      background: linear-gradient(135deg, #8b5cf6, #6366f1);
+      box-shadow: 0 0 20px rgba(139, 92, 246, 0.4);
+    }
+
+    .export-btn.cream-theme {
+      background: linear-gradient(135deg, #f4a261, #e76f51);
+    }
+
+    .export-btn.minimal-theme {
+      background: #111;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    }
+
+    /* 预览区域 */
+    .preview-panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .preview-title {
+      font-size: 12px;
+      color: #666;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    /* 封面容器 */
+    .cover-wrapper {
+      position: relative;
+    }
+
+    /* 统一封面基础 */
+    .cover {
+      width: 270px;
+      height: 360px;
+      position: relative;
+      overflow: hidden;
+      border-radius: 6px;
+      box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+    }
+
+    @media (min-width: 600px) {
+      .cover {
+        width: 300px;
+        height: 400px;
+      }
+    }
+
+    /* ==================== 配色系统 ==================== */
+    /* 转型日记 - 暖色调 */
+    .theme-diary {
+      --primary: #c97b4a;
+      --primary-light: #e8b896;
+      --primary-dark: #8b4d2a;
+      --bg: #faf6f2;
+      --bg-alt: #f5ebe0;
+      --text: #2d2418;
+      --text-light: #6b5a48;
+      --accent: #e07b39;
+    }
+
+    /* 行业观察 - 冷色调 */
+    .theme-observe {
+      --primary: #4a8fc9;
+      --primary-light: #8fbde6;
+      --primary-dark: #2a5a8b;
+      --bg: #f2f5f8;
+      --bg-alt: #e4ebf2;
+      --text: #18242d;
+      --text-light: #486072;
+      --accent: #3a7fb5;
+    }
+
+    /* 霓虹科技风 - AI主题 */
+    .theme-neon {
+      --primary: #8b5cf6;
+      --primary-light: #a78bfa;
+      --primary-dark: #6d28d9;
+      --bg: #0f0f1a;
+      --bg-alt: #1a1a2e;
+      --text: #fff;
+      --text-light: #a5b4fc;
+      --accent: #06b6d4;
+      --neon-pink: #ec4899;
+      --neon-cyan: #06b6d4;
+      --neon-purple: #8b5cf6;
+    }
+
+    /* 奶油插画风 */
+    .theme-cream {
+      --primary: #e8a87c;
+      --primary-light: #f5d5c8;
+      --primary-dark: #c38d6b;
+      --bg: #fef9f3;
+      --bg-alt: #ffecd2;
+      --text: #5d4e37;
+      --text-light: #8b7355;
+      --accent: #e8a87c;
+    }
+
+    /* 极简干货风 */
+    .theme-minimal {
+      --primary: #111;
+      --primary-light: #333;
+      --primary-dark: #000;
+      --bg: #fff;
+      --bg-alt: #f5f5f5;
+      --text: #111;
+      --text-light: #666;
+      --accent: #e53935;
+    }
+
+    /* ==================== 模板1：大字标题 ==================== */
+    .style-1 {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: 25px;
+    }
+
+    .style-1 .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .style-1 .tag {
+      font-size: 8px;
+      color: var(--primary);
+      letter-spacing: 2px;
+      padding: 4px 10px;
+      border: 1px solid var(--primary);
+      border-radius: 2px;
+    }
+
+    .style-1 .date {
+      font-size: 9px;
+      color: var(--text-light);
+      font-family: 'Georgia', serif;
+    }
+
+    .style-1 .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .style-1 .big-number {
+      font-family: 'Georgia', serif;
+      font-size: 100px;
+      color: var(--bg-alt);
+      line-height: 0.9;
+      font-weight: 300;
+      position: absolute;
+      right: 15px;
+      bottom: 60px;
+    }
+
+    .style-1 .main-title {
+      font-size: 36px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-1 .divider {
+      width: 30px;
+      height: 3px;
+      background: var(--primary);
+      margin: 15px 0;
+    }
+
+    .style-1 .subtitle {
+      font-size: 12px;
+      color: var(--text-light);
+      line-height: 1.6;
+    }
+
+    .style-1 .bottom-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: var(--text-light);
+      opacity: 0.6;
+    }
+
+    /* ==================== 模板2：左右分栏 ==================== */
+    .style-2 {
+      background: var(--bg);
+      display: flex;
+    }
+
+    .style-2 .left-bar {
+      width: 8px;
+      background: linear-gradient(180deg, var(--primary), var(--primary-dark));
+    }
+
+    .style-2 .content {
+      flex: 1;
+      padding: 25px 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .style-2 .category-badge {
+      font-size: 8px;
+      color: #fff;
+      background: var(--primary);
+      padding: 4px 10px;
+      letter-spacing: 2px;
+      align-self: flex-start;
+      margin-bottom: auto;
+    }
+
+    .style-2 .main-title {
+      font-size: 32px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 15px;
+    }
+
+    .style-2 .main-title .highlight {
+      color: var(--primary);
+    }
+
+    .style-2 .desc {
+      font-size: 11px;
+      color: var(--text-light);
+      line-height: 1.7;
+      border-left: 2px solid var(--bg-alt);
+      padding-left: 12px;
+    }
+
+    .style-2 .stats-row {
+      display: flex;
+      gap: 15px;
+      margin-top: auto;
+      padding-top: 15px;
+      border-top: 1px solid var(--bg-alt);
+    }
+
+    .style-2 .stat-item {
+      text-align: center;
+    }
+
+    .style-2 .stat-item .num {
+      font-size: 18px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .style-2 .stat-item .label {
+      font-size: 8px;
+      color: var(--text-light);
+    }
+
+    /* ==================== 模板3：居中大字 ==================== */
+    .style-3 {
+      background: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      position: relative;
+    }
+
+    .style-3::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background:
+        radial-gradient(ellipse at 50% 0%, var(--primary-dark) 0%, transparent 60%);
+      opacity: 0.3;
+    }
+
+    .style-3 .corner-decor {
+      position: absolute;
+      width: 25px;
+      height: 25px;
+      border: 1px solid var(--primary);
+      opacity: 0.4;
+    }
+
+    .style-3 .corner-decor.tl { top: 15px; left: 15px; border-right: none; border-bottom: none; }
+    .style-3 .corner-decor.tr { top: 15px; right: 15px; border-left: none; border-bottom: none; }
+    .style-3 .corner-decor.bl { bottom: 15px; left: 15px; border-right: none; border-top: none; }
+    .style-3 .corner-decor.br { bottom: 15px; right: 15px; border-left: none; border-top: none; }
+
+    .style-3 .content {
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-3 .eyebrow {
+      font-size: 9px;
+      color: var(--primary-light);
+      letter-spacing: 6px;
+      margin-bottom: 20px;
+    }
+
+    .style-3 .main-title {
+      font-size: 40px;
+      color: #fff;
+      font-weight: 900;
+      line-height: 1.1;
+      margin-bottom: 20px;
+    }
+
+    .style-3 .divider {
+      width: 50px;
+      height: 2px;
+      background: var(--primary);
+      margin: 0 auto 20px;
+    }
+
+    .style-3 .subtitle {
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      line-height: 1.7;
+      max-width: 160px;
+      margin: 0 auto;
+    }
+
+    .style-3 .bottom-tag {
+      position: absolute;
+      bottom: 20px;
+      font-size: 8px;
+      color: rgba(255,255,255,0.3);
+      letter-spacing: 2px;
+    }
+
+    /* ==================== 模板7：霓虹科技风 ==================== */
+    .style-7 {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .style-7::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: conic-gradient(
+        from 0deg at 50% 50%,
+        transparent 0deg,
+        var(--neon-purple) 60deg,
+        transparent 120deg,
+        var(--neon-cyan) 180deg,
+        transparent 240deg,
+        var(--neon-pink) 300deg,
+        transparent 360deg
+      );
+      opacity: 0.1;
+      animation: rotate 20s linear infinite;
+    }
+
+    @keyframes rotate {
+      100% { transform: rotate(360deg); }
+    }
+
+    .style-7 .glow-orb {
+      position: absolute;
+      width: 150px;
+      height: 150px;
+      border-radius: 50%;
+      filter: blur(60px);
+      opacity: 0.4;
+    }
+
+    .style-7 .glow-orb.purple {
+      background: var(--neon-purple);
+      top: -30px;
+      right: -30px;
+    }
+
+    .style-7 .glow-orb.cyan {
+      background: var(--neon-cyan);
+      bottom: 50px;
+      left: -40px;
+    }
+
+    .style-7 .top-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-7 .ai-badge {
+      background: linear-gradient(135deg, var(--neon-purple), var(--neon-cyan));
+      color: #fff;
+      font-size: 9px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-weight: 700;
+      letter-spacing: 1px;
+    }
+
+    .style-7 .version {
+      font-size: 10px;
+      color: var(--text-light);
+      font-family: 'Courier New', monospace;
+    }
+
+    .style-7 .main-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .style-7 .main-title {
+      font-size: 44px;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.1;
+      text-shadow: 0 0 30px rgba(139, 92, 246, 0.5);
+      margin-bottom: 12px;
+    }
+
+    .style-7 .main-title .highlight {
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .style-7 .subtitle {
+      font-size: 13px;
+      color: var(--text-light);
+      line-height: 1.6;
+      margin-bottom: 20px;
+    }
+
+    .style-7 .feature-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-7 .feature-item {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .style-7 .feature-item .icon {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    .style-7 .feature-item .text {
+      font-size: 10px;
+      color: var(--text-light);
+    }
+
+    .style-7 .bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: auto;
+      padding-top: 15px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-7 .tech-tags {
+      display: flex;
+      gap: 6px;
+    }
+
+    .style-7 .tech-tag {
+      font-size: 8px;
+      color: var(--neon-cyan);
+      padding: 3px 8px;
+      border: 1px solid var(--neon-cyan);
+      border-radius: 3px;
+      opacity: 0.8;
+    }
+
+    .style-7 .cta {
+      font-size: 10px;
+      color: var(--neon-purple);
+      font-weight: 700;
+    }
+
+    /* ==================== 模板8：奶油插画风 ==================== */
+    .style-8 {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: 25px;
+      position: relative;
+    }
+
+    .style-8 .cute-decor {
+      position: absolute;
+      font-size: 40px;
+      opacity: 0.15;
+    }
+
+    .style-8 .cute-decor.d1 { top: 10px; right: 10px; }
+    .style-8 .cute-decor.d2 { bottom: 80px; left: 10px; }
+
+    .style-8 .top-section {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 15px;
+    }
+
+    .style-8 .category-pill {
+      background: var(--primary);
+      color: #fff;
+      font-size: 9px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-weight: 600;
+    }
+
+    .style-8 .day-badge {
+      background: var(--bg-alt);
+      color: var(--text);
+      font-size: 9px;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .style-8 .main-title {
+      font-size: 38px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.15;
+      margin-bottom: 12px;
+    }
+
+    .style-8 .main-title .emoji {
+      font-size: 32px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+
+    .style-8 .highlight-text {
+      background: linear-gradient(180deg, transparent 60%, var(--primary-light) 60%);
+      display: inline;
+    }
+
+    .style-8 .subtitle {
+      font-size: 13px;
+      color: var(--text-light);
+      line-height: 1.7;
+      margin-bottom: 20px;
+    }
+
+    .style-8 .tips-box {
+      background: var(--bg-alt);
+      border-radius: 12px;
+      padding: 15px;
+      margin-bottom: auto;
+    }
+
+    .style-8 .tips-title {
+      font-size: 10px;
+      color: var(--primary);
+      font-weight: 700;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .style-8 .tips-list {
+      font-size: 11px;
+      color: var(--text-light);
+      line-height: 1.8;
+    }
+
+    .style-8 .bottom-tags {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .style-8 .tag {
+      font-size: 9px;
+      color: var(--primary);
+      background: var(--bg);
+      padding: 4px 10px;
+      border-radius: 12px;
+      border: 1px dashed var(--primary-light);
+    }
+
+    /* ==================== 模板9：极简干货风 ==================== */
+    .style-9 {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+    }
+
+    .style-9 .accent-bar {
+      height: 6px;
+      background: var(--accent);
+    }
+
+    .style-9 .content {
+      padding: 25px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .style-9 .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .style-9 .number-badge {
+      font-size: 64px;
+      font-weight: 900;
+      color: var(--bg-alt);
+      line-height: 1;
+      font-family: 'Georgia', serif;
+    }
+
+    .style-9 .type-tag {
+      font-size: 10px;
+      color: var(--accent);
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+
+    .style-9 .main-title {
+      font-size: 32px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 15px;
+    }
+
+    .style-9 .main-title .red {
+      color: var(--accent);
+    }
+
+    .style-9 .points-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .style-9 .point-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .style-9 .point-num {
+      background: var(--text);
+      color: var(--bg);
+      font-size: 11px;
+      font-weight: 700;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .style-9 .point-text {
+      font-size: 12px;
+      color: var(--text-light);
+      line-height: 1.5;
+    }
+
+    .style-9 .bottom-cta {
+      margin-top: auto;
+      padding-top: 15px;
+      border-top: 1px solid var(--bg-alt);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .style-9 .cta-text {
+      font-size: 11px;
+      color: var(--text-light);
+    }
+
+    .style-9 .cta-btn {
+      background: var(--text);
+      color: var(--bg);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border-radius: 4px;
+    }
+
+    /* ==================== 原有模板4-6保持不变 ==================== */
+    /* 模板4：卡片层叠 */
+    .style-4 {
+      background: linear-gradient(180deg, var(--bg-alt) 0%, var(--bg) 100%);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .style-4 .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .style-4 .brand-tag {
+      font-size: 8px;
+      color: var(--primary);
+      letter-spacing: 2px;
+      font-weight: 600;
+    }
+
+    .style-4 .issue-num {
+      font-size: 9px;
+      color: var(--text-light);
+      font-family: 'Georgia', serif;
+    }
+
+    .style-4 .card {
+      flex: 1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .style-4 .card .main-title {
+      font-size: 28px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 12px;
+    }
+
+    .style-4 .card .main-title .accent {
+      color: var(--primary);
+    }
+
+    .style-4 .card .divider {
+      width: 25px;
+      height: 2px;
+      background: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    .style-4 .card .desc {
+      font-size: 11px;
+      color: var(--text-light);
+      line-height: 1.6;
+    }
+
+    .style-4 .card .meta {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: #aaa;
+    }
+
+    /* 模板5：顶部色块 */
+    .style-5 {
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .style-5 .top-block {
+      height: 100px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .style-5 .top-block .number {
+      font-family: 'Georgia', serif;
+      font-size: 60px;
+      color: rgba(255,255,255,0.2);
+      font-weight: 300;
+      position: absolute;
+      right: 15px;
+      bottom: 5px;
+    }
+
+    .style-5 .top-block .tag {
+      font-size: 9px;
+      color: #fff;
+      letter-spacing: 3px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .style-5 .content {
+      flex: 1;
+      padding: 25px 20px;
+    }
+
+    .style-5 .main-title {
+      font-size: 30px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 15px;
+    }
+
+    .style-5 .subtitle {
+      font-size: 11px;
+      color: var(--text-light);
+      line-height: 1.7;
+      margin-bottom: 15px;
+    }
+
+    .style-5 .tags {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .style-5 .tags span {
+      font-size: 8px;
+      color: var(--primary);
+      padding: 4px 10px;
+      border: 1px solid var(--bg-alt);
+      background: var(--bg);
+    }
+
+    .style-5 .bottom-line {
+      margin-top: auto;
+      padding-top: 15px;
+      border-top: 1px solid var(--bg-alt);
+      font-size: 8px;
+      color: var(--text-light);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* 模板6：边框包围 */
+    .style-6 {
+      background: var(--bg);
+      padding: 15px;
+    }
+
+    .style-6 .border-box {
+      height: 100%;
+      border: 2px solid var(--primary);
+      padding: 20px 15px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    .style-6 .border-box::before,
+    .style-6 .border-box::after {
+      content: '';
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      background: var(--primary);
+    }
+
+    .style-6 .border-box::before { top: -4px; left: -4px; }
+    .style-6 .border-box::after { bottom: -4px; right: -4px; }
+
+    .style-6 .top-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8px;
+      color: var(--text-light);
+      margin-bottom: 20px;
+    }
+
+    .style-6 .main-title {
+      font-size: 28px;
+      color: var(--text);
+      font-weight: 900;
+      line-height: 1.2;
+      text-align: center;
+      margin-bottom: 15px;
+    }
+
+    .style-6 .center-divider {
+      width: 40px;
+      height: 2px;
+      background: var(--primary);
+      margin: 0 auto 15px;
+    }
+
+    .style-6 .subtitle {
+      font-size: 11px;
+      color: var(--text-light);
+      text-align: center;
+      line-height: 1.7;
+    }
+
+    .style-6 .bottom-tags {
+      margin-top: auto;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .style-6 .bottom-tags span {
+      font-size: 8px;
+      color: var(--primary);
+      letter-spacing: 1px;
+    }
+
+
+
+    /* ==================== AI 科普系列 ==================== */
+    /* 模板15：大字痛点风 */
+    .style-15 { background: #002fa7; overflow: hidden; }
+    .style-15::before { content: ''; position: absolute; left: -28px; top: 38px; width: 190px; height: 34px; background: #c6ff00; transform: rotate(-8deg); }
+    .style-15::after { content: ''; position: absolute; right: -50px; top: 115px; width: 150px; height: 150px; border: 12px solid rgba(255,255,255,.22); border-radius: 50%; }
+    .style-15 .style-badge { position: absolute; left: 14px; top: 16px; padding: 6px 9px; background: #fff; color: #002fa7; font-size: 9px; font-weight: 900; letter-spacing: 2px; }
+    .style-15 .ai-warning { position: absolute; left: 16px; top: 92px; color: rgba(255,255,255,.72); font-size: 10px; letter-spacing: 3px; }
+    .style-15 .copy-dock { background: #ffe500; border-left: 9px solid #111; color: #111; box-shadow: 0 14px 30px rgba(0,0,0,.28); }
+    .style-15 .dock-title { font-size: 29px; letter-spacing: -0.5px; }
+    .style-15 .dock-kicker { color: #6b6a00; }
+    .style-15 .dock-subtitle { color: #242424; }
+    .style-15 .dock-meta span { background: #111; color: #ffe500; }
+
+    /* 模板16：对比拆解风 */
+    .style-16 { background: #070c1a; overflow: hidden; }
+    .style-16::before { content: ''; position: absolute; inset: 0; background: linear-gradient(145deg, rgba(35,77,160,.32), transparent 58%, rgba(198,255,0,.10)); }
+    .style-16 .style-badge { position: absolute; left: 16px; top: 16px; color: rgba(255,255,255,.74); font-size: 9px; letter-spacing: 3px; }
+    .style-16 .compare-grid { position: absolute; left: 14px; right: 14px; top: 48px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .style-16 .compare-card { height: 132px; padding: 10px; border-radius: 5px; display: flex; flex-direction: column; justify-content: space-between; }
+    .style-16 .compare-card.before { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.20); color: rgba(255,255,255,.76); }
+    .style-16 .compare-card.after { background: rgba(198,255,0,.14); border: 1px solid rgba(198,255,0,.60); color: #e8ffb0; }
+    .style-16 .compare-label { font-size: 9px; letter-spacing: 2px; font-weight: 900; }
+    .style-16 .compare-word { font-size: 15px; line-height: 1.25; font-weight: 900; }
+    .style-16 .compare-metric { height: 4px; border-radius: 999px; background: rgba(255,255,255,.20); overflow: hidden; }
+    .style-16 .compare-card.after .compare-metric { background: rgba(255,255,255,.18); }
+    .style-16 .compare-metric i { display: block; height: 100%; width: 34%; background: #8b98b5; }
+    .style-16 .compare-card.after .compare-metric i { width: 88%; background: #c6ff00; }
+    .style-16 .copy-dock { background: rgba(9,15,31,.92); border: 1px solid rgba(255,255,255,.22); color: #fff; }
+    .style-16 .dock-kicker { color: #7aa7ff; }
+    .style-16 .dock-subtitle { color: rgba(255,255,255,.76); }
+    .style-16 .dock-meta span { background: rgba(198,255,0,.18); color: #d7ff6b; }
+
+    /* 模板17：清单工具卡片风 */
+    .style-17 { background: #d9dee7; overflow: hidden; }
+    .style-17::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 82% 16%, rgba(0,47,167,.18), transparent 42%), linear-gradient(180deg, #f7f9fc 0%, #d9dee7 70%); }
+    .style-17 .style-badge { position: absolute; right: 14px; top: 16px; padding: 5px 8px; background: #002fa7; color: #fff; font-size: 8px; font-weight: 900; letter-spacing: 2px; }
+    .style-17 .tool-card { position: absolute; left: 15px; right: 15px; top: 48px; padding: 14px; background: rgba(255,255,255,.82); border: 1px solid rgba(0,47,167,.16); box-shadow: 0 12px 26px rgba(24,38,70,.10); border-radius: 7px; }
+    .style-17 .tool-card-title { display: flex; justify-content: space-between; align-items: center; padding-bottom: 9px; margin-bottom: 9px; border-bottom: 1px solid rgba(0,47,167,.16); font-size: 9px; letter-spacing: 2px; color: #56677f; }
+    .style-17 .tool-list { display: grid; gap: 8px; }
+    .style-17 .tool-item { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 700; color: #26364d; }
+    .style-17 .tool-check { width: 15px; height: 15px; flex: 0 0 15px; border: 2px solid #002fa7; border-radius: 3px; position: relative; }
+    .style-17 .tool-check::after { content: ''; position: absolute; left: 3px; top: 1px; width: 5px; height: 8px; border-right: 2px solid #c6ff00; border-bottom: 2px solid #c6ff00; transform: rotate(40deg); }
+    .style-17 .copy-dock { background: #fff; border: 1px solid rgba(0,47,167,.16); color: #16263a; box-shadow: 0 14px 28px rgba(24,38,70,.13); }
+    .style-17 .dock-kicker { color: #002fa7; }
+    .style-17 .dock-subtitle { color: #56677f; }
+    .style-17 .dock-meta span { background: #eef3fb; color: #002fa7; }
+
+    /* 模板18：工作流图风 */
+    .style-18 { background: linear-gradient(160deg, #13052f 0%, #251a66 60%, #05224b 100%); overflow: hidden; }
+    .style-18::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.055) 1px, transparent 1px); background-size: 22px 22px; }
+    .style-18 .style-badge { position: absolute; left: 16px; top: 16px; padding: 5px 8px; border: 1px solid rgba(198,255,0,.75); color: #c6ff00; font-size: 8px; letter-spacing: 3px; }
+    .style-18 .flow-area { position: absolute; left: 15px; right: 15px; top: 49px; display: grid; gap: 9px; }
+    .style-18 .flow-node { display: flex; align-items: center; gap: 9px; padding: 10px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.20); border-radius: 5px; backdrop-filter: blur(5px); }
+    .style-18 .flow-num { width: 20px; height: 20px; flex: 0 0 20px; border-radius: 50%; background: #c6ff00; color: #111; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; }
+    .style-18 .flow-text { min-width: 0; color: #fff; font-size: 10px; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+    .style-18 .flow-arrow { margin: -5px 0 4px 23px; width: 1px; height: 8px; background: linear-gradient(#c6ff00, rgba(198,255,0,0)); }
+    .style-18 .copy-dock { background: rgba(4,7,22,.88); border: 1px solid rgba(122,167,255,.45); color: #fff; }
+    .style-18 .dock-kicker { color: #7aa7ff; }
+    .style-18 .dock-subtitle { color: rgba(255,255,255,.75); }
+    .style-18 .dock-meta span { background: rgba(198,255,0,.20); color: #d7ff6b; }
+
+    /* 模板19：实拍操作感 */
+    .style-19 { background: #101418; overflow: hidden; }
+    .style-19::before { content: ''; position: absolute; left: 12px; right: 12px; top: 42px; height: 145px; border-radius: 8px; background: linear-gradient(145deg, #1d2a3a, #0b1017 60%, #17324d); border: 1px solid rgba(255,255,255,.20); box-shadow: 0 16px 34px rgba(0,0,0,.32); }
+    .style-19::after { content: ''; position: absolute; left: 0; right: 0; bottom: -28px; height: 190px; background: radial-gradient(circle at 50% 0%, rgba(197,208,224,.42), transparent 64%); pointer-events: none; }
+    .style-19 .style-badge { position: absolute; left: 16px; top: 16px; color: #b7c3d0; font-size: 9px; letter-spacing: 3px; }
+    .style-19 .terminal { position: absolute; left: 25px; right: 25px; top: 63px; display: grid; gap: 7px; }
+    .style-19 .terminal-line { height: 6px; border-radius: 999px; background: rgba(255,255,255,.20); }
+    .style-19 .terminal-line.short { width: 62%; }
+    .style-19 .terminal-line.green { width: 78%; background: rgba(198,255,0,.70); }
+    .style-19 .screen-tag { position: absolute; left: 25px; top: 154px; padding: 4px 7px; background: #c6ff00; color: #111; font-size: 8px; font-weight: 900; }
+    .style-19 .hand-cursor { position: absolute; right: 32px; top: 145px; width: 22px; height: 30px; border-left: 3px solid #fff; border-bottom: 3px solid #fff; border-bottom-left-radius: 12px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); }
+    .style-19 .copy-dock { background: rgba(255,255,255,.94); color: #12181f; }
+    .style-19 .dock-kicker { color: #526170; }
+    .style-19 .dock-subtitle { color: #384450; }
+    .style-19 .dock-meta span { background: #12181f; color: #fff; }
+
+
+    /* ==================== ComfyUI 底图成片 ==================== */
+    .background-upload { display: grid; gap: 9px; }
+    .upload-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    .background-btn { padding: 12px; background: var(--accent-color, #c97b4a); border: 1px solid transparent; border-radius: 7px; color: #fff; font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer; transition: all .2s; }
+    .background-btn:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .background-btn.ghost { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.18); color: #bbb; }
+    .background-btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .file-meta { min-height: 18px; color: #aaa; font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+    .upload-hint { color: #666; font-size: 11px; line-height: 1.6; }
+
+    .style-20 { background: #10131a; overflow: hidden; }
+    .style-20 .bg-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .style-20 .bg-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 28px; text-align: center; background: linear-gradient(150deg, #202a3d, #0b0f17); color: rgba(255,255,255,.72); }
+    .style-20 .bg-empty strong { color: #fff; font-size: 18px; }
+    .style-20 .bg-empty span { font-size: 11px; line-height: 1.7; }
+    .style-20 .bg-scrim { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(0,0,0,.08) 34%, rgba(0,0,0,.52) 64%, rgba(0,0,0,.82)); }
+    .style-20 .bg-copy { position: absolute; left: 20px; right: 20px; bottom: 22px; z-index: 2; min-width: 0; }
+    .style-20 .bg-kicker { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 9px; padding: 4px 8px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.28); border-radius: 999px; color: rgba(255,255,255,.88); font-size: 8px; letter-spacing: 2px; }
+    .style-20 .bg-title { color: #fff; font-size: 35px; line-height: 1.12; font-weight: 900; letter-spacing: -.3px; overflow-wrap: anywhere; text-shadow: 0 5px 18px rgba(0,0,0,.48); }
+    .style-20 .bg-title.long { font-size: 28px; }
+    .style-20 .bg-subtitle { margin-top: 8px; color: rgba(255,255,255,.84); font-size: 11px; line-height: 1.6; overflow-wrap: anywhere; text-shadow: 0 3px 12px rgba(0,0,0,.5); }
+    .style-20 .bg-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; font-size: 8px; }
+    .style-20 .bg-meta span { padding: 3px 6px; border-radius: 999px; background: rgba(255,255,255,.16); color: rgba(255,255,255,.82); }
+
+    /* ==================== 输出动作栏 ==================== */
+    .action-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .action-bar .export-btn { margin-top: 0; }
+    .save-btn { width: 100%; padding: 16px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: 2px; cursor: pointer; transition: all 0.2s; }
+    .save-btn:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+    .save-btn:disabled { opacity: 0.65; cursor: wait; transform: none; }
+    .save-note { margin-top: 10px; font-size: 11px; line-height: 1.6; color: #777; }
+    .link-btn { background: none; border: none; padding: 0; color: #aaa; font-family: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; }
+    .link-btn:hover { color: #fff; }
+
+    /* ==================== 新版式公共文案坞 ==================== */
+    .copy-dock { position: absolute; right: 12px; bottom: 12px; width: calc(100% - 24px); height: 48%; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; overflow: hidden; min-width: 0; }
+    .dock-kicker { font-size: 9px; letter-spacing: 2px; margin-bottom: 7px; }
+    .dock-title { font-family: inherit; font-size: 25px; line-height: 1.15; font-weight: 900; margin-bottom: 7px; min-width: 0; overflow-wrap: anywhere; }
+    .dock-subtitle { font-size: 10px; line-height: 1.55; margin-bottom: 9px; min-width: 0; overflow-wrap: anywhere; }
+    .dock-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 8px; }
+    .dock-meta span { padding: 3px 6px; border-radius: 999px; }
+
+    /* ==================== 模板10：头条冲击 ==================== */
+    .style-10 { background: #f4f1e8; overflow: hidden; }
+    .style-10::before { content: ''; position: absolute; inset: 0 0 46% auto; width: 72%; background: #111; transform: skewY(-8deg); transform-origin: top right; }
+    .style-10::after { content: ''; position: absolute; left: 0; top: 18px; width: 84px; height: 10px; background: #e53935; }
+    .style-10 .style-badge { position: absolute; top: 44px; right: 14px; color: #fff; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
+    .style-10 .copy-dock { background: #111; color: #fff; border-left: 8px solid #e53935; }
+    .style-10 .dock-kicker { color: #ff8a80; }
+    .style-10 .dock-subtitle { color: rgba(255,255,255,0.76); }
+    .style-10 .dock-meta span { background: rgba(255,255,255,0.14); }
+
+    /* ==================== 模板11：高级杂志 ==================== */
+    .style-11 { background: var(--bg); overflow: hidden; }
+    .style-11::before { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(0,0,0,0.04), transparent 55%); }
+    .style-11 .magazine-index { position: absolute; left: 12px; top: 8px; font-size: 42px; line-height: 1; font-weight: 900; color: var(--primary); opacity: 0.18; }
+    .style-11 .magazine-side { position: absolute; left: 16px; bottom: 20px; writing-mode: vertical-rl; font-size: 9px; letter-spacing: 4px; color: var(--text-light); }
+    .style-11 .copy-dock { left: 48px; width: calc(100% - 60px); background: var(--bg); border: 1px solid var(--text); color: var(--text); }
+    .style-11 .dock-title { font-family: 'Noto Serif SC', serif; font-size: 22px; }
+    .style-11 .dock-kicker, .style-11 .dock-subtitle { color: var(--text-light); }
+    .style-11 .dock-meta span { border: 1px solid var(--primary); color: var(--primary); }
+
+    /* ==================== 模板12：手账便签 ==================== */
+    .style-12 { background: #fffdf7; background-image: linear-gradient(rgba(210,180,140,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(210,180,140,0.20) 1px, transparent 1px); background-size: 18px 18px; overflow: hidden; }
+    .style-12::before { content: ''; position: absolute; left: 50%; top: 16px; width: 86px; height: 22px; background: rgba(121,85,72,0.24); transform: translateX(-50%) rotate(-3deg); }
+    .style-12 .style-badge { position: absolute; left: 16px; top: 48px; font-size: 10px; color: #795548; }
+    .style-12 .copy-dock { background: #fff4c2; border-radius: 4px; box-shadow: 5px 5px 0 rgba(121,85,72,0.20); color: #4e342e; transform: rotate(-1deg); }
+    .style-12 .dock-kicker { color: #a37a54; }
+    .style-12 .dock-subtitle { color: #6d4c41; }
+    .style-12 .dock-meta span { background: rgba(255,255,255,0.72); }
+
+    /* ==================== 模板13：玻璃光感 ==================== */
+    .style-13 { background: linear-gradient(145deg, #2b1055, #7597de 58%, #f8b195); overflow: hidden; }
+    .style-13::before, .style-13::after { content: ''; position: absolute; border-radius: 50%; }
+    .style-13::before { width: 155px; height: 155px; left: -40px; top: 20px; background: radial-gradient(circle, rgba(255,255,255,0.34), transparent 68%); }
+    .style-13::after { width: 190px; height: 190px; right: -48px; top: 85px; background: radial-gradient(circle, rgba(255,209,220,0.42), transparent 66%); }
+    .style-13 .style-badge { position: absolute; left: 16px; top: 16px; color: rgba(255,255,255,0.88); font-size: 10px; letter-spacing: 3px; }
+    .style-13 .copy-dock { background: rgba(255,255,255,0.20); border: 1px solid rgba(255,255,255,0.52); box-shadow: 0 12px 32px rgba(22,16,48,0.24); color: #fff; }
+    .style-13 .dock-kicker { color: rgba(255,255,255,0.80); }
+    .style-13 .dock-subtitle { color: rgba(255,255,255,0.88); }
+    .style-13 .dock-meta span { background: rgba(255,255,255,0.26); }
+
+    /* ==================== 模板14：潮流贴纸 ==================== */
+    .style-14 { background: #dff205; overflow: hidden; }
+    .style-14::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 14% 12%, #111 0 8px, transparent 9px), radial-gradient(circle at 86% 18%, #ff2e63 0 18px, transparent 19px), linear-gradient(135deg, transparent 48%, #111 49%, #111 51%, transparent 52%); }
+    .style-14 .style-badge { position: absolute; right: 14px; top: 36px; padding: 7px 10px; background: #111; color: #dff205; font-size: 10px; font-weight: 900; transform: rotate(8deg); }
+    .style-14 .copy-dock { background: #fff; border: 3px solid #111; box-shadow: 8px 8px 0 #111; color: #111; }
+    .style-14 .dock-kicker { color: #ff2e63; }
+    .style-14 .dock-subtitle { color: #333; }
+    .style-14 .dock-meta span { background: #111; color: #fff; }
+
+    /* ==================== 手机端适配 ==================== */
+    @media (max-width: 899px) {
+      html { -webkit-text-size-adjust: 100%; }
+      body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+      .header { padding: 14px 16px; }
+      .container { gap: 16px; padding: 14px 12px 4px; }
+      .control-panel { order: 2; padding: 14px; }
+      .preview-panel { order: 1; }
+      .preview-title { margin-bottom: 10px; }
+      .cover { width: min(84vw, 300px); height: auto; aspect-ratio: 3 / 4; }
+      .theme-options, .option-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .option-btn, .theme-btn { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+      .form-group input, .form-group textarea, .draft-textarea { font-size: 16px; }
+      .emoji-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .emoji-item { min-height: 38px; display: flex; align-items: center; justify-content: center; }
+      .draft-header { align-items: flex-start; gap: 8px; }
+      .draft-actions { flex-wrap: wrap; justify-content: flex-end; }
+      .draft-action-btn { min-height: 34px; }
+      .draft-container { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); width: auto; min-width: 0; max-width: none; height: min(46vh, 420px); resize: none; }
+      .draft-textarea { min-height: 0; }
+      .action-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(6,6,8,0.94); border-top: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px); }
+      .export-btn, .save-btn { min-height: 48px; }
+      .save-note { display: none; }
+    }
+
+    /* 加载提示 */
+    .loading {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s;
+    }
+
+    .loading.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+
+    .loading-text {
+      color: #fff;
+      font-size: 14px;
+      letter-spacing: 2px;
+    }
+
+    /* ==================== 表情选择器 ==================== */
+    .emoji-picker-container {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .emoji-picker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .emoji-picker-title {
+      font-size: 12px;
+      color: #888;
+      letter-spacing: 2px;
+    }
+
+    .emoji-toggle-btn {
+      background: rgba(255,255,255,0.1);
+      border: none;
+      color: #888;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .emoji-toggle-btn:hover {
+      background: rgba(255,255,255,0.2);
+      color: #fff;
+    }
+
+    .emoji-panel {
+      display: none;
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 15px;
+    }
+
+    .emoji-panel.show {
+      display: block;
+    }
+
+    .emoji-category {
+      margin-bottom: 10px;
+    }
+
+    .emoji-category-title {
+      font-size: 10px;
+      color: #666;
+      margin-bottom: 6px;
+      letter-spacing: 1px;
+    }
+
+    .emoji-grid {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+    }
+
+    .emoji-item {
+      font-size: 18px;
+      padding: 6px;
+      text-align: center;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: all 0.15s;
+      user-select: none;
+    }
+
+    .emoji-item:hover {
+      background: rgba(255,255,255,0.15);
+      transform: scale(1.2);
+    }
+
+    .emoji-item:active {
+      transform: scale(1.1);
+    }
+
+    /* 草稿编辑区 - 右下角固定定位，支持拖拽 */
+    .draft-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      width: min(44vw, 560px);
+      height: min(56vh, 520px);
+      min-width: 320px;
+      max-width: calc(100vw - 40px);
+      display: flex;
+      flex-direction: column;
+      background: rgba(20, 20, 20, 0.95);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 12px;
+      padding: 16px;
+      z-index: 150;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      backdrop-filter: blur(10px);
+      resize: both;
+      overflow: auto;
+    }
+
+    .draft-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      cursor: move;
+      user-select: none;
+      padding: 4px 0;
+    }
+
+    .draft-header:hover {
+      background: rgba(255,255,255,0.05);
+      border-radius: 6px;
+      margin-left: -8px;
+      margin-right: -8px;
+      padding: 4px 8px;
+    }
+
+    .draft-title {
+      font-size: 13px;
+      color: #aaa;
+      font-weight: 500;
+    }
+
+    .draft-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .draft-action-btn {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.15);
+      color: #aaa;
+      font-size: 11px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .draft-action-btn:hover {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .draft-textarea {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      background: rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 14px;
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.8;
+      resize: vertical;
+      transition: border-color 0.2s;
+    }
+
+    .draft-textarea:focus {
+      outline: none;
+      border-color: rgba(255,255,255,0.3);
+      background: rgba(0,0,0,0.5);
+    }
+
+    .draft-textarea::placeholder {
+      color: #555;
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 11px;
+      color: #666;
+      margin-top: 8px;
+    }
+
+    .drag-hint {
+      font-size: 10px;
+      color: #555;
+      margin-left: 8px;
+      letter-spacing: 2px;
+    }
+
+    .draft-container:hover .drag-hint {
+      color: #888;
+    }
+
+    /* 草稿框手机端覆盖：置于底部动作栏上方并铺满可用宽度 */
+    @media (max-width: 899px) {
+      .draft-container {
+        left: 12px;
+        right: 12px;
+        bottom: calc(78px + env(safe-area-inset-bottom));
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        height: min(46vh, 420px);
+        resize: none;
+      }
+
+      .draft-textarea {
+        min-height: 0;
+      }
+    }
+
+    /* 活动输入框指示 */
+    .form-group.active textarea,
+    .form-group.active input {
+      border-color: var(--accent-color, #c97b4a);
+      box-shadow: 0 0 0 2px rgba(201, 123, 74, 0.2);
+    }
+
+    .active-indicator {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      font-size: 10px;
+      color: var(--accent-color, #c97b4a);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .form-group.active .active-indicator {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>小红书封面生成器</h1>
+    <p>输入文案 · 选择版式 · 导出图片</p>
+  </div>
+
+  <div class="container">
+    <!-- 控制面板 -->
+    <div class="control-panel">
+      <!-- 配色选择 -->
+      <div class="panel-section">
+        <div class="section-title">配色方案</div>
+        <div class="theme-options">
+          <div class="theme-btn warm active" data-theme="diary" onclick="setTheme('diary')">
+            <span>暖色</span>
+          </div>
+          <div class="theme-btn cool" data-theme="observe" onclick="setTheme('observe')">
+            <span>冷色</span>
+          </div>
+          <div class="theme-btn neon" data-theme="neon" onclick="setTheme('neon')">
+            <span>霓虹AI</span>
+          </div>
+          <div class="theme-btn cream" data-theme="cream" onclick="setTheme('cream')">
+            <span>奶油</span>
+          </div>
+          <div class="theme-btn minimal" data-theme="minimal" onclick="setTheme('minimal')">
+            <span>极简</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 版式选择 -->
+      <div class="panel-section">
+        <div class="section-title">版式风格</div>
+        <div class="option-grid">
+          <div class="option-btn active" data-style="1" onclick="setStyle(1)">大字标题</div>
+          <div class="option-btn" data-style="2" onclick="setStyle(2)">左右分栏</div>
+          <div class="option-btn" data-style="3" onclick="setStyle(3)">居中暗色</div>
+          <div class="option-btn" data-style="4" onclick="setStyle(4)">卡片层叠</div>
+          <div class="option-btn" data-style="5" onclick="setStyle(5)">顶部色块</div>
+          <div class="option-btn" data-style="6" onclick="setStyle(6)">边框包围</div>
+          <div class="option-btn" data-style="7" onclick="setStyle(7)">霓虹科技</div>
+          <div class="option-btn" data-style="8" onclick="setStyle(8)">奶油插画</div>
+          <div class="option-btn" data-style="9" onclick="setStyle(9)">极简干货</div>
+          <div class="option-btn" data-style="10" onclick="setStyle(10)">头条冲击</div>
+          <div class="option-btn" data-style="11" onclick="setStyle(11)">高级杂志</div>
+          <div class="option-btn" data-style="12" onclick="setStyle(12)">手账便签</div>
+          <div class="option-btn" data-style="13" onclick="setStyle(13)">玻璃光感</div>
+          <div class="option-btn" data-style="14" onclick="setStyle(14)">潮流贴纸</div>
+          <div class="option-btn" data-style="15" onclick="setStyle(15)">AI大字痛点</div>
+          <div class="option-btn" data-style="16" onclick="setStyle(16)">AI对比拆解</div>
+          <div class="option-btn" data-style="17" onclick="setStyle(17)">AI工具卡片</div>
+          <div class="option-btn" data-style="18" onclick="setStyle(18)">AI工作流图</div>
+          <div class="option-btn" data-style="19" onclick="setStyle(19)">AI实拍操作</div>
+          <div class="option-btn" data-style="20" onclick="setStyle(20)">AI底图标题</div>
+        </div>
+      </div>
+
+      <!-- ComfyUI 底图：只生成画面，中文标题在网页处理 -->
+      <div class="panel-section">
+        <div class="section-title">ComfyUI 底图</div>
+        <div class="background-upload">
+          <input type="file" id="backgroundImageInput" accept="image/png,image/jpeg,image/webp" onchange="handleBackgroundImage(event)" hidden>
+          <div class="upload-row">
+            <button type="button" class="background-btn" onclick="document.getElementById('backgroundImageInput').click()">上传底图</button>
+            <button type="button" class="background-btn ghost" id="clearBackgroundBtn" onclick="clearBackgroundImage()" disabled>移除</button>
+          </div>
+          <div class="file-meta" id="backgroundFileMeta" aria-live="polite">尚未上传底图</div>
+          <div class="upload-hint">支持 PNG / JPG / WebP，最大 20MB。上传后会自动切到「AI底图标题」，再输入中文标题并导出成品。</div>
+        </div>
+      </div>
+
+      <!-- 文案输入 -->
+      <div class="panel-section">
+        <div class="section-title">文案内容</div>
+
+        <div class="form-group">
+          <label>主标题 (换行自动分行显示)</label>
+          <textarea id="mainTitle" placeholder="AI工具" oninput="updatePreview()" style="min-height:80px">AI工具</textarea>
+        </div>
+
+        <div class="form-group">
+          <label>副标题 / 描述</label>
+          <textarea id="subtitle" placeholder="让效率提升10倍" oninput="updatePreview()">让效率提升10倍</textarea>
+        </div>
+
+        <div class="form-group">
+          <label>日期</label>
+          <input type="text" id="dateText" placeholder="2026.03.21" oninput="updatePreview()">
+        </div>
+
+        <div class="form-group">
+          <label>顶部标签</label>
+          <input type="text" id="topTag" placeholder="AI TOOLS" value="AI TOOLS" oninput="updatePreview()">
+        </div>
+
+        <div class="form-group">
+          <label>底部标签 (用空格分隔)</label>
+          <input type="text" id="bottomTags" placeholder="#AI #效率 #工具" value="#AI #效率 #工具" oninput="updatePreview()">
+        </div>
+
+        <!-- 表情选择器 -->
+        <div class="emoji-picker-container">
+          <div class="emoji-picker-header">
+            <span class="emoji-picker-title">😊 表情选择器</span>
+            <button class="emoji-toggle-btn" onclick="toggleEmojiPanel()">显示/隐藏</button>
+          </div>
+
+          <div class="emoji-panel" id="emojiPanel">
+            <!-- 表情类别1：常用表情 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">常用</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('😊')">😊</span>
+                <span class="emoji-item" onclick="insertEmoji('😂')">😂</span>
+                <span class="emoji-item" onclick="insertEmoji('🥰')">🥰</span>
+                <span class="emoji-item" onclick="insertEmoji('😍')">😍</span>
+                <span class="emoji-item" onclick="insertEmoji('🤣')">🤣</span>
+                <span class="emoji-item" onclick="insertEmoji('😭')">😭</span>
+                <span class="emoji-item" onclick="insertEmoji('😅')">😅</span>
+                <span class="emoji-item" onclick="insertEmoji('😘')">😘</span>
+              </div>
+            </div>
+
+            <!-- 表情类别2：表情2 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">更多表情</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('🥺')">🥺</span>
+                <span class="emoji-item" onclick="insertEmoji('😤')">😤</span>
+                <span class="emoji-item" onclick="insertEmoji('😨')">😨</span>
+                <span class="emoji-item" onclick="insertEmoji('🤔')">🤔</span>
+                <span class="emoji-item" onclick="insertEmoji('💀')">💀</span>
+                <span class="emoji-item" onclick="insertEmoji('😴')">😴</span>
+                <span class="emoji-item" onclick="insertEmoji('🤗')">🤗</span>
+                <span class="emoji-item" onclick="insertEmoji('😎')">😎</span>
+              </div>
+            </div>
+
+            <!-- 表情类别3：手势 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">手势</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('👍')">👍</span>
+                <span class="emoji-item" onclick="insertEmoji('👎')">👎</span>
+                <span class="emoji-item" onclick="insertEmoji('👏')">👏</span>
+                <span class="emoji-item" onclick="insertEmoji('🙌')">🙌</span>
+                <span class="emoji-item" onclick="insertEmoji('💪')">💪</span>
+                <span class="emoji-item" onclick="insertEmoji('✌️')">✌️</span>
+                <span class="emoji-item" onclick="insertEmoji('🤞')">🤞</span>
+                <span class="emoji-item" onclick="insertEmoji('👌')">👌</span>
+              </div>
+            </div>
+
+            <!-- 表情类别4：爱心 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">爱心</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('❤️')">❤️</span>
+                <span class="emoji-item" onclick="insertEmoji('🧡')">🧡</span>
+                <span class="emoji-item" onclick="insertEmoji('💛')">💛</span>
+                <span class="emoji-item" onclick="insertEmoji('💚')">💚</span>
+                <span class="emoji-item" onclick="insertEmoji('💙')">💙</span>
+                <span class="emoji-item" onclick="insertEmoji('💜')">💜</span>
+                <span class="emoji-item" onclick="insertEmoji('💔')">💔</span>
+                <span class="emoji-item" onclick="insertEmoji('💕')">💕</span>
+              </div>
+            </div>
+
+            <!-- 表情类别5：星星闪光 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">星星闪光</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('⭐')">⭐</span>
+                <span class="emoji-item" onclick="insertEmoji('🌟')">🌟</span>
+                <span class="emoji-item" onclick="insertEmoji('✨')">✨</span>
+                <span class="emoji-item" onclick="insertEmoji('💫')">💫</span>
+                <span class="emoji-item" onclick="insertEmoji('🔥')">🔥</span>
+                <span class="emoji-item" onclick="insertEmoji('💯')">💯</span>
+                <span class="emoji-item" onclick="insertEmoji('💥')">💥</span>
+                <span class="emoji-item" onclick="insertEmoji('⚡')">⚡</span>
+              </div>
+            </div>
+
+            <!-- 表情类别6：庆祝 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">庆祝</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('🎉')">🎉</span>
+                <span class="emoji-item" onclick="insertEmoji('🎊')">🎊</span>
+                <span class="emoji-item" onclick="insertEmoji('🎁')">🎁</span>
+                <span class="emoji-item" onclick="insertEmoji('🏆')">🏆</span>
+                <span class="emoji-item" onclick="insertEmoji('🥇')">🥇</span>
+                <span class="emoji-item" onclick="insertEmoji('🎈')">🎈</span>
+                <span class="emoji-item" onclick="insertEmoji('🎀')">🎀</span>
+                <span class="emoji-item" onclick="insertEmoji('🪅')">🪅</span>
+              </div>
+            </div>
+
+            <!-- 表情类别7：符号 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">符号</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('✅')">✅</span>
+                <span class="emoji-item" onclick="insertEmoji('❌')">❌</span>
+                <span class="emoji-item" onclick="insertEmoji('❓')">❓</span>
+                <span class="emoji-item" onclick="insertEmoji('❗')">❗</span>
+                <span class="emoji-item" onclick="insertEmoji('⭕')">⭕</span>
+                <span class="emoji-item" onclick="insertEmoji('🚫')">🚫</span>
+                <span class="emoji-item" onclick="insertEmoji('💯')">💯</span>
+                <span class="emoji-item" onclick="insertEmoji('🔝')">🔝</span>
+              </div>
+            </div>
+
+            <!-- 表情类别8：工具 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">工具/办公</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('📝')">📝</span>
+                <span class="emoji-item" onclick="insertEmoji('📌')">📌</span>
+                <span class="emoji-item" onclick="insertEmoji('💡')">💡</span>
+                <span class="emoji-item" onclick="insertEmoji('🎯')">🎯</span>
+                <span class="emoji-item" onclick="insertEmoji('📊')">📊</span>
+                <span class="emoji-item" onclick="insertEmoji('📈')">📈</span>
+                <span class="emoji-item" onclick="insertEmoji('💼')">💼</span>
+                <span class="emoji-item" onclick="insertEmoji('📱')">📱</span>
+              </div>
+            </div>
+
+            <!-- 表情类别9：AI/科技 -->
+            <div class="emoji-category">
+              <div class="emoji-category-title">AI/科技</div>
+              <div class="emoji-grid">
+                <span class="emoji-item" onclick="insertEmoji('🤖')">🤖</span>
+                <span class="emoji-item" onclick="insertEmoji('🧠')">🧠</span>
+                <span class="emoji-item" onclick="insertEmoji('💻')">💻</span>
+                <span class="emoji-item" onclick="insertEmoji('🚀')">🚀</span>
+                <span class="emoji-item" onclick="insertEmoji('⚡')">⚡</span>
+                <span class="emoji-item" onclick="insertEmoji('🔮')">🔮</span>
+                <span class="emoji-item" onclick="insertEmoji('🛠️')">🛠️</span>
+                <span class="emoji-item" onclick="insertEmoji('⚙️')">⚙️</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 输出动作：手机端固定在底部，桌面端跟随面板 -->
+      <div class="action-bar">
+        <button class="export-btn" id="exportBtn" onclick="exportImage()">导出 PNG</button>
+        <button class="save-btn" id="saveBtn" onclick="saveProject(event)">保存资料</button>
+      </div>
+      <div class="save-note" id="saveNote">桌面端首次保存时请选择 D:\AI\小红书制作\xiaohongshu-yunying\output，浏览器会记住该目录；之后会自动按标题创建资料夹。手机端会降级为直接下载封面和文案。<button class="link-btn" type="button" onclick="changeOutputDirectory(event)">更换输出目录</button></div>
+    </div>
+
+    <!-- 预览区域 -->
+    <div class="preview-panel">
+      <div class="preview-title">实时预览</div>
+      <div class="cover-wrapper">
+        <div id="cover" class="cover theme-diary style-1">
+          <!-- 内容由 JS 动态生成 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 加载提示 -->
+  <div class="loading" id="loading">
+    <div class="loading-text">正在生成图片...</div>
+  </div>
+
+  <!-- 草稿编辑区 - 固定在右下角，可拖拽移动 -->
+  <div class="draft-container" id="draftContainer">
+    <div class="draft-header" title="拖拽此处可移动">
+      <span class="draft-title">📝 文案草稿 <span class="drag-hint">⋮⋮</span></span>
+      <div class="draft-actions">
+        <button class="draft-action-btn" onclick="copyDraft()">复制</button>
+        <button class="draft-action-btn" onclick="clearDraft()">清空</button>
+        <button class="draft-action-btn" onclick="applyToTitle()">应用到标题</button>
+      </div>
+    </div>
+    <textarea class="draft-textarea" id="draftArea" placeholder="在这里编写你的小红书文案草稿...
+
+点击上方表情可以插入到当前光标位置
+支持换行和表情混合使用" oninput="updateCharCount()"></textarea>
+    <div class="char-count"><span id="charCount">0</span> 字</div>
+  </div>
+
+  <script>
+    // 当前状态
+    let currentTheme = 'diary';
+    let currentStyle = 1;
+    let outputDirectoryHandle = null;
+    let backgroundImage = null; // 当前 ComfyUI 底图文件
+    let backgroundImageUrl = null; // 用于预览与导出的本地对象地址
+    const MAX_BACKGROUND_IMAGE_SIZE = 20 * 1024 * 1024; // 浏览器本地处理，不上传服务器
+    const OUTPUT_DB_NAME = 'xhs-cover-output';
+    const OUTPUT_STORE = 'directories';
+
+    // 配色方案
+    const themes = {
+      diary: {
+        name: '转型日记',
+        tag: 'DIARY',
+        bottomTag: 'DAY',
+        exportClass: ''
+      },
+      observe: {
+        name: '行业观察',
+        tag: 'INSIGHT',
+        bottomTag: 'ISSUE',
+        exportClass: 'cool-theme'
+      },
+      neon: {
+        name: 'AI科技',
+        tag: 'AI TOOLS',
+        bottomTag: 'VOL',
+        exportClass: 'neon-theme'
+      },
+      cream: {
+        name: '生活分享',
+        tag: '分享',
+        bottomTag: 'DAY',
+        exportClass: 'cream-theme'
+      },
+      minimal: {
+        name: '干货教程',
+        tag: 'TUTORIAL',
+        bottomTag: 'NO.',
+        exportClass: 'minimal-theme'
+      }
+    };
+
+    // 设置配色
+    function setTheme(theme) {
+      currentTheme = theme;
+
+      // 更新按钮状态
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.theme === theme);
+      });
+
+      // 更新封面样式
+      const cover = document.getElementById('cover');
+      cover.className = `cover theme-${theme} style-${currentStyle}`;
+
+      // 更新导出按钮颜色
+      const exportBtn = document.getElementById('exportBtn');
+      exportBtn.className = 'export-btn ' + themes[theme].exportClass;
+
+      // 更新表单默认值
+      const topTagInput = document.getElementById('topTag');
+      if (!topTagInput.value || Object.values(themes).some(t => t.tag === topTagInput.value)) {
+        topTagInput.value = themes[theme].tag;
+      }
+
+      updatePreview();
+    }
+
+    // 设置版式
+    function setStyle(style) {
+      currentStyle = style;
+
+      // 更新按钮状态
+      document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.classList.toggle('active', parseInt(btn.dataset.style) === style);
+      });
+
+      // 更新封面样式
+      const cover = document.getElementById('cover');
+      cover.className = `cover theme-${currentTheme} style-${style}`;
+
+      updatePreview();
+    }
+
+    // 更新底图控件状态
+    function updateBackgroundImageUi() {
+      const meta = document.getElementById('backgroundFileMeta');
+      const clearButton = document.getElementById('clearBackgroundBtn');
+      if (backgroundImage) {
+        const size = backgroundImage.size >= 1024 * 1024
+          ? `${(backgroundImage.size / 1024 / 1024).toFixed(1)}MB`
+          : `${Math.max(1, Math.round(backgroundImage.size / 1024))}KB`;
+        meta.textContent = `${backgroundImage.name} · ${size}`;
+        clearButton.disabled = false;
+      } else {
+        meta.textContent = '尚未上传底图';
+        clearButton.disabled = true;
+      }
+    }
+
+    // 选择 ComfyUI 底图：校验类型、大小和可解码性
+    async function handleBackgroundImage(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+
+      let nextUrl = null;
+      try {
+        if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+          throw new Error('仅支持 PNG、JPG、WebP 底图');
+        }
+        if (file.size > MAX_BACKGROUND_IMAGE_SIZE) {
+          throw new Error('底图不能超过 20MB');
+        }
+
+        nextUrl = URL.createObjectURL(file);
+        const image = new Image();
+        image.src = nextUrl;
+        await image.decode();
+
+        if (backgroundImageUrl) URL.revokeObjectURL(backgroundImageUrl);
+        backgroundImage = file;
+        backgroundImageUrl = nextUrl;
+        nextUrl = null;
+        updateBackgroundImageUi();
+        setStyle(20); // 上传后直接进入可导出的成片模式
+      } catch (error) {
+        if (nextUrl) URL.revokeObjectURL(nextUrl);
+        alert(error.message || '底图读取失败，请换一张图片');
+      } finally {
+        event.target.value = ''; // 允许连续重新选择同一文件
+      }
+    }
+
+    // 移除底图
+    function clearBackgroundImage() {
+      if (backgroundImageUrl) URL.revokeObjectURL(backgroundImageUrl);
+      backgroundImage = null;
+      backgroundImageUrl = null;
+      updateBackgroundImageUi();
+      updatePreview();
+    }
+
+    // HTML 转义：用户文案只作为文本渲染
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    // 获取未转义的原始表单数据，用于文件名与保存资料
+    function getRawFormData() {
+      return {
+        mainTitle: document.getElementById('mainTitle').value || '标题',
+        subtitle: document.getElementById('subtitle').value || '副标题',
+        dateText: document.getElementById('dateText').value || new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+        topTag: document.getElementById('topTag').value || themes[currentTheme].tag,
+        bottomTags: document.getElementById('bottomTags').value.split(/[\s,，]+/).filter(Boolean),
+        draft: document.getElementById('draftArea').value
+      };
+    }
+
+    // 获取用于渲染的表单数据
+    function getFormData() {
+      const data = getRawFormData();
+      return {
+        ...data,
+        draft: undefined,
+        mainTitle: escapeHtml(data.mainTitle),
+        subtitle: escapeHtml(data.subtitle),
+        dateText: escapeHtml(data.dateText),
+        topTag: escapeHtml(data.topTag),
+        bottomTags: data.bottomTags.map(escapeHtml)
+      };
+    }
+
+    // 更新预览
+    function updatePreview() {
+      const data = getFormData();
+      const cover = document.getElementById('cover');
+
+      // 处理标题换行
+      const titleLines = data.mainTitle.split('\n');
+      const titleHtml2 = titleLines.join('<br>');
+
+      // 处理副标题换行
+      const subtitleHtml = data.subtitle.split('\n').join('<br>');
+
+      // 标签HTML
+      const tagsHtml = data.bottomTags.map(tag => `<span>${tag}</span>`).join('');
+
+      // 根据版式生成内容
+      switch (currentStyle) {
+        case 1:
+          cover.innerHTML = `
+            <div class="top-bar">
+              <div class="tag">${data.topTag}</div>
+              <div class="date">${data.dateText}</div>
+            </div>
+            <div class="main-area">
+              <div class="main-title">${titleHtml2}</div>
+              <div class="divider"></div>
+              <div class="subtitle">${subtitleHtml}</div>
+            </div>
+            <div class="bottom-info">
+              <span>${data.topTag}</span>
+              <span>${data.dateText}</span>
+            </div>
+          `;
+          break;
+
+        case 2:
+          cover.innerHTML = `
+            <div class="left-bar"></div>
+            <div class="content">
+              <div class="category-badge">${themes[currentTheme].name}</div>
+              <div class="main-title">${titleHtml2}</div>
+              <div class="desc">${subtitleHtml}</div>
+              <div class="stats-row">
+                <div class="stat-item">
+                  <div class="num">${data.bottomTags[0] || '干货'}</div>
+                  <div class="label">分类</div>
+                </div>
+                <div class="stat-item">
+                  <div class="num">${data.bottomTags[1] || '推荐'}</div>
+                  <div class="label">标签</div>
+                </div>
+                <div class="stat-item">
+                  <div class="num">${data.bottomTags[2] || '收藏'}</div>
+                  <div class="label">操作</div>
+                </div>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 3:
+          cover.innerHTML = `
+            <div class="corner-decor tl"></div>
+            <div class="corner-decor tr"></div>
+            <div class="corner-decor bl"></div>
+            <div class="corner-decor br"></div>
+            <div class="content">
+              <div class="eyebrow">${data.topTag}</div>
+              <div class="main-title">${titleHtml2}</div>
+              <div class="divider"></div>
+              <div class="subtitle">${subtitleHtml}</div>
+            </div>
+            <div class="bottom-tag">${data.dateText}</div>
+          `;
+          break;
+
+        case 4:
+          cover.innerHTML = `
+            <div class="header">
+              <div class="brand-tag">${data.topTag}</div>
+              <div class="issue-num">${data.dateText}</div>
+            </div>
+            <div class="card">
+              <div class="main-title">${titleHtml2.split('<br>').map((line, i, arr) => {
+                if (i === arr.length - 1) return `<span class="accent">${line}</span>`;
+                return line;
+              }).join('<br>')}</div>
+              <div class="divider"></div>
+              <div class="desc">${subtitleHtml}</div>
+              <div class="meta">
+                <span>${data.dateText}</span>
+                <span>阅读全文 →</span>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 5:
+          cover.innerHTML = `
+            <div class="top-block">
+              <div class="tag">${themes[currentTheme].name}</div>
+            </div>
+            <div class="content">
+              <div class="main-title">${titleHtml2}</div>
+              <div class="subtitle">${subtitleHtml}</div>
+              <div class="tags">${tagsHtml}</div>
+              <div class="bottom-line">
+                <span>${data.dateText}</span>
+                <span>${data.topTag}</span>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 6:
+          cover.innerHTML = `
+            <div class="border-box">
+              <div class="top-info">
+                <span>${data.topTag}</span>
+                <span>${data.dateText}</span>
+              </div>
+              <div class="main-title">${titleHtml2}</div>
+              <div class="center-divider"></div>
+              <div class="subtitle">${subtitleHtml}</div>
+              <div class="bottom-tags">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 7: // 霓虹科技风
+          cover.innerHTML = `
+            <div class="glow-orb purple"></div>
+            <div class="glow-orb cyan"></div>
+            <div class="top-label">
+              <div class="ai-badge">AI POWERED</div>
+              <div class="version">${data.topTag}</div>
+            </div>
+            <div class="main-content">
+              <div class="main-title"><span class="highlight">${data.mainTitle.split('\n')[0]}</span>${data.mainTitle.split('\n')[1] ? '<br>' + data.mainTitle.split('\n')[1] : ''}</div>
+              <div class="subtitle">${subtitleHtml}</div>
+            </div>
+            <div class="feature-grid">
+              <div class="feature-item">
+                <div class="icon">⚡</div>
+                <div class="text">效率提升</div>
+              </div>
+              <div class="feature-item">
+                <div class="icon">🎯</div>
+                <div class="text">精准输出</div>
+              </div>
+              <div class="feature-item">
+                <div class="icon">🚀</div>
+                <div class="text">快速上手</div>
+              </div>
+              <div class="feature-item">
+                <div class="icon">💡</div>
+                <div class="text">智能分析</div>
+              </div>
+            </div>
+            <div class="bottom-bar">
+              <div class="tech-tags">
+                <span class="tech-tag">AI</span>
+                <span class="tech-tag">自动化</span>
+              </div>
+              <div class="cta">立即体验 →</div>
+            </div>
+          `;
+          break;
+
+        case 8: // 奶油插画风
+          cover.innerHTML = `
+            <div class="cute-decor d1">✨</div>
+            <div class="cute-decor d2">🌟</div>
+            <div class="top-section">
+              <div class="category-pill">${data.topTag}</div>
+            </div>
+            <div class="main-title">${data.mainTitle.split('\n').map((line, i) => `<span class="highlight-text">${line}</span>`).join('<br>')}</div>
+            <div class="subtitle">${subtitleHtml}</div>
+            <div class="tips-box">
+              <div class="tips-title">📝 重点提示</div>
+              <div class="tips-list">
+                ① ${data.bottomTags[0] || '第一步'}<br>
+                ② ${data.bottomTags[1] || '第二步'}<br>
+                ③ ${data.bottomTags[2] || '第三步'}
+              </div>
+            </div>
+            <div class="bottom-tags">
+              ${tagsHtml}
+            </div>
+          `;
+          break;
+
+        case 9: // 极简干货风
+          cover.innerHTML = `
+            <div class="accent-bar"></div>
+            <div class="content">
+              <div class="top-row">
+                <div class="type-tag">${data.topTag}</div>
+              </div>
+              <div class="main-title">${data.mainTitle.split('\n').map((line, i) => i === 0 ? `<span class="red">${line}</span>` : line).join('<br>')}</div>
+              <div class="points-list">
+                <div class="point-item">
+                  <div class="point-num">1</div>
+                  <div class="point-text">${data.bottomTags[0] || '第一点'}</div>
+                </div>
+                <div class="point-item">
+                  <div class="point-num">2</div>
+                  <div class="point-text">${data.bottomTags[1] || '第二点'}</div>
+                </div>
+                <div class="point-item">
+                  <div class="point-num">3</div>
+                  <div class="point-text">${data.bottomTags[2] || '第三点'}</div>
+                </div>
+              </div>
+              <div class="bottom-cta">
+                <div class="cta-text">${subtitleHtml}</div>
+                <div class="cta-btn">收藏学习</div>
+              </div>
+            </div>
+          `;
+          break;
+
+        case 10: // 头条冲击风：强对比题块，文案固定右下角
+          cover.innerHTML = `
+            <div class="style-badge">BREAKING</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 11: // 高级杂志风：衬线字 + 序号留白
+          cover.innerHTML = `
+            <div class="magazine-index">01</div>
+            <div class="magazine-side">${data.topTag}</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">COVER STORY / ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 12: // 手账便签风：格线纸 + 便利贴
+          cover.innerHTML = `
+            <div class="style-badge">${data.topTag} / ${data.dateText}</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">MEMO</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 13: // 玻璃光感风：渐变光斑 + 透明面板
+          cover.innerHTML = `
+            <div class="style-badge">${data.topTag}</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 14: // 潮流贴纸风：高饱和撞色 + 硬阴影
+          cover.innerHTML = `
+            <div class="style-badge">NEW</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+        case 15: // AI 科普：大字痛点风
+          cover.innerHTML = `
+            <div class="style-badge">AI TRUTH</div>
+            <div class="ai-warning">STOP WASTING TIME</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 16: // AI 科普：对比拆解风
+          cover.innerHTML = `
+            <div class="style-badge">BEFORE / AFTER</div>
+            <div class="compare-grid">
+              <div class="compare-card before">
+                <div class="compare-label">BEFORE</div>
+                <div class="compare-word">${data.bottomTags[0] || '普通做法'}</div>
+                <div class="compare-metric"><i></i></div>
+              </div>
+              <div class="compare-card after">
+                <div class="compare-label">AI</div>
+                <div class="compare-word">${data.bottomTags[1] || '优化结果'}</div>
+                <div class="compare-metric"><i></i></div>
+              </div>
+            </div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 17: // AI 科普：清单工具卡片风
+          cover.innerHTML = `
+            <div class="style-badge">TOOL KIT</div>
+            <div class="tool-card">
+              <div class="tool-card-title"><span>AI CHECKLIST</span><span>${data.dateText}</span></div>
+              <div class="tool-list">
+                <div class="tool-item"><span class="tool-check"></span>${data.bottomTags[0] || '第一步'}</div>
+                <div class="tool-item"><span class="tool-check"></span>${data.bottomTags[1] || '第二步'}</div>
+                <div class="tool-item"><span class="tool-check"></span>${data.bottomTags[2] || '第三步'}</div>
+              </div>
+            </div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · 收藏模板</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 18: // AI 科普：工作流图风
+          cover.innerHTML = `
+            <div class="style-badge">WORKFLOW</div>
+            <div class="flow-area">
+              <div class="flow-node"><div class="flow-num">1</div><div class="flow-text">${data.bottomTags[0] || '输入需求'}</div></div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node"><div class="flow-num">2</div><div class="flow-text">${data.bottomTags[1] || 'AI 执行'}</div></div>
+              <div class="flow-arrow"></div>
+              <div class="flow-node"><div class="flow-num">3</div><div class="flow-text">${data.bottomTags[2] || '交付结果'}</div></div>
+            </div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 19: // AI 科普：实拍操作感
+          cover.innerHTML = `
+            <div class="style-badge">REAL SCREEN</div>
+            <div class="terminal">
+              <div class="terminal-line"></div>
+              <div class="terminal-line short"></div>
+              <div class="terminal-line green"></div>
+            </div>
+            <div class="screen-tag">DEMO</div>
+            <div class="hand-cursor"></div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 20: // ComfyUI 底图 + 中文标题成品
+          const backgroundHtml = backgroundImageUrl
+            ? `<img class="bg-image" src="${backgroundImageUrl}" alt="ComfyUI 底图">`
+            : '<div class="bg-empty"><strong>请上传 ComfyUI 底图</strong><span>ComfyUI 只生成画面<br>中文标题在这里叠加并导出</span></div>';
+          const titleLength = data.mainTitle.replace(/<br>/g, '').length;
+          cover.innerHTML = `
+            ${backgroundHtml}
+            <div class="bg-scrim"></div>
+            <div class="bg-copy">
+              <div class="bg-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="bg-title${titleLength > 12 ? ' long' : ''}">${titleHtml2}</div>
+              <div class="bg-subtitle">${subtitleHtml}</div>
+              <div class="bg-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+      }
+    }
+
+    // 加载本地底图
+    function loadImage(url) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('底图加载失败，请重新上传'));
+        img.src = url;
+      });
+    }
+
+    // 按可用宽度自动换行，保留用户手动换行与空行
+    function wrapText(ctx, text, maxWidth) {
+      const lines = [];
+      for (const paragraph of String(text).split('\n')) {
+        if (!paragraph) {
+          lines.push('');
+          continue;
+        }
+        let line = '';
+        for (const ch of paragraph) {
+          const candidate = line + ch;
+          if (ctx.measureText(candidate).width > maxWidth && line) {
+            lines.push(line);
+            line = ch;
+          } else {
+            line = candidate;
+          }
+        }
+        lines.push(line);
+      }
+      return lines;
+    }
+
+    // 圆角胶囊背景，用于标签与角标
+    function drawPill(ctx, x, y, width, height, radius, fill, stroke) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    // 模板20专用导出：用 Canvas 精确合成 ComfyUI 底图与中文标题，避免 html2canvas 忽略 object-fit 导致变形
+    async function renderCover20Canvas() {
+      const W = 896;
+      const H = 1216;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      if (document.fonts?.ready) await document.fonts.ready;
+
+      // 1) 底图按 cover 居中裁剪到 3:4
+      const image = await loadImage(backgroundImageUrl);
+      const coverScale = Math.max(W / image.naturalWidth, H / image.naturalHeight);
+      const drawWidth = image.naturalWidth * coverScale;
+      const drawHeight = image.naturalHeight * coverScale;
+      ctx.drawImage(image, (W - drawWidth) / 2, (H - drawHeight) / 2, drawWidth, drawHeight);
+
+      // 2) 底部渐变遮罩，保证复杂底图上的文字可读
+      const scrim = ctx.createLinearGradient(0, H * 0.28, 0, H);
+      scrim.addColorStop(0, 'rgba(0,0,0,0)');
+      scrim.addColorStop(0.48, 'rgba(0,0,0,0.42)');
+      scrim.addColorStop(1, 'rgba(0,0,0,0.84)');
+      ctx.fillStyle = scrim;
+      ctx.fillRect(0, H * 0.28, W, H * 0.72);
+
+      const data = getRawFormData();
+      const pad = 60;
+      const maxWidth = W - pad * 2;
+      const bottomMargin = 66;
+      const font = (weight, size) => `${weight} ${size}px 'Noto Sans SC', 'Microsoft YaHei', sans-serif`;
+
+      let cursorY = H - bottomMargin;
+
+      // 3) 底部标签（自下而上，超宽自动换行）
+      const tags = (data.bottomTags || []).filter(Boolean);
+      if (tags.length) {
+        const tagGap = 12;
+        const tagPadX = 18;
+        const tagPadY = 10;
+        const tagFontSize = 22;
+        const tagHeight = tagFontSize + tagPadY * 2;
+        ctx.font = font(500, tagFontSize);
+        let tagX = pad;
+        let tagY = cursorY - tagHeight;
+        for (const tag of tags) {
+          const tagWidth = ctx.measureText(tag).width + tagPadX * 2;
+          if (tagX + tagWidth > W - pad && tagX > pad) {
+            tagX = pad;
+            tagY -= tagHeight + tagGap;
+          }
+          drawPill(ctx, tagX, tagY, tagWidth, tagHeight, 999, 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0.30)');
+          ctx.fillStyle = 'rgba(255,255,255,0.86)';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(tag, tagX + tagPadX, tagY + tagHeight / 2 + 1);
+          tagX += tagWidth + tagGap;
+        }
+        cursorY = tagY - 26;
+      }
+
+      // 4) 副标题
+      const subtitle = (data.subtitle || '').trim();
+      if (subtitle) {
+        const subFontSize = 33;
+        const subLineHeight = Math.round(subFontSize * 1.55);
+        ctx.font = font(400, subFontSize);
+        const subLines = wrapText(ctx, subtitle, maxWidth);
+        const subTop = cursorY - subLines.length * subLineHeight;
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        ctx.shadowColor = 'rgba(0,0,0,0.55)';
+        ctx.shadowBlur = 8;
+        ctx.textBaseline = 'alphabetic';
+        subLines.forEach((line, index) => {
+          const baseline = subTop + (index + 1) * subLineHeight - Math.round(subFontSize * 0.22);
+          if (line) ctx.fillText(line, pad, baseline);
+        });
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        cursorY = subTop - 22;
+      }
+
+      // 5) 主标题
+      const title = data.mainTitle || '标题';
+      const titleFontSize = title.replace(/\n/g, '').length > 12 ? 82 : 104;
+      const titleLineHeight = Math.round(titleFontSize * 1.12);
+      ctx.font = font(900, titleFontSize);
+      const titleLines = wrapText(ctx, title, maxWidth);
+      const titleTop = cursorY - titleLines.length * titleLineHeight;
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 14;
+      ctx.textBaseline = 'alphabetic';
+      titleLines.forEach((line, index) => {
+        const baseline = titleTop + (index + 1) * titleLineHeight - Math.round(titleFontSize * 0.08);
+        if (line) ctx.fillText(line, pad, baseline);
+      });
+      ctx.shadowColor = 'transparent';
+      ctx.shadowBlur = 0;
+      cursorY = titleTop - 24;
+
+      // 6) 顶部角标
+      const kicker = `${data.topTag} · ${data.dateText}`;
+      const kickerFontSize = 22;
+      const kickerPadX = 20;
+      const kickerPadY = 11;
+      ctx.font = font(600, kickerFontSize);
+      const kickerWidth = ctx.measureText(kicker).width + kickerPadX * 2;
+      const kickerHeight = kickerFontSize + kickerPadY * 2;
+      const kickerTop = cursorY - kickerHeight;
+      drawPill(ctx, pad, kickerTop, kickerWidth, kickerHeight, 999, 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0.30)');
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(kicker, pad + kickerPadX, kickerTop + kickerHeight / 2 + 1);
+
+      return canvas;
+    }
+
+    // 渲染高清封面画布
+    async function renderCoverCanvas() {
+      // 底图成片使用 Canvas 精确合成，保证不拉伸、不裁错
+      if (currentStyle === 20 && backgroundImageUrl) {
+        return renderCover20Canvas();
+      }
+      if (typeof html2canvas === 'undefined') throw new Error('图片组件尚未加载完成，请检查网络后刷新');
+      return html2canvas(document.getElementById('cover'), { scale: 3, useCORS: true, backgroundColor: null });
+    }
+
+    // Canvas 转 Blob
+    function canvasToBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('生成 PNG 失败')), 'image/png');
+      });
+    }
+
+    // 触发浏览器下载，手机端也使用这条路径
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    // 标题清洗为安全文件夹名
+    function sanitizeFolderName(title) {
+      const cleaned = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/[\s.]+/g, ' ').trim().slice(0, 60);
+      return cleaned || '未命名封面';
+    }
+
+    // 更新保存提示
+    function setSaveNote(message, isError = false) {
+      const note = document.getElementById('saveNote');
+      note.textContent = message;
+      note.style.color = isError ? '#ff8a80' : '#8d8d8d';
+    }
+
+    // 打开/恢复 IndexedDB，用于记住用户授权的输出目录
+    function openOutputDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(OUTPUT_DB_NAME, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(OUTPUT_STORE);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function requestAsPromise(request) {
+      return new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function loadOutputDirectory() {
+      const db = await openOutputDb();
+      const tx = db.transaction(OUTPUT_STORE, 'readonly');
+      outputDirectoryHandle = await requestAsPromise(tx.objectStore(OUTPUT_STORE).get('output'));
+      db.close();
+    }
+
+    async function storeOutputDirectory(handle) {
+      const db = await openOutputDb();
+      const tx = db.transaction(OUTPUT_STORE, 'readwrite');
+      await requestAsPromise(tx.objectStore(OUTPUT_STORE).put(handle, 'output'));
+      db.close();
+    }
+
+    // 确认目录权限
+    async function ensurePermission(handle) {
+      if ((await handle.queryPermission({ mode: 'readwrite' })) === 'granted') return;
+      if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('未获得输出目录写入权限');
+    }
+
+    // 获取输出目录；浏览器安全模型不允许网页直接指定盘符路径
+    async function getDirectoryHandle(forcePick = false) {
+      if (!forcePick && outputDirectoryHandle) {
+        await ensurePermission(outputDirectoryHandle);
+        return outputDirectoryHandle;
+      }
+      const handle = await window.showDirectoryPicker({ id: 'xhs-cover-output', mode: 'readwrite', startIn: 'documents' });
+      await storeOutputDirectory(handle);
+      outputDirectoryHandle = handle;
+      return handle;
+    }
+
+    // 写入单个文件，已有文件则覆盖为最新资料
+    async function writeFile(directory, filename, contents) {
+      const handle = await directory.getFileHandle(filename, { create: true });
+      const writable = await handle.createWritable();
+      await writable.write(contents);
+      await writable.close();
+    }
+
+    // 组装文案资料
+    function buildProjectText(data, folderName) {
+      return [
+        `标题：${data.mainTitle}`,
+        `副标题：${data.subtitle}`,
+        `日期：${data.dateText}`,
+        `顶部标签：${data.topTag}`,
+        `底部标签：${data.bottomTags.join(' ')}`,
+        '',
+        '文案草稿：',
+        data.draft || '（未填写）',
+        '',
+        `资料夹：${folderName}`,
+        `生成时间：${new Date().toLocaleString('zh-CN')}`
+      ].join('\n');
+    }
+
+    // 重新选择输出目录，选错目录或更换电脑时使用
+    async function changeOutputDirectory(event) {
+      event.preventDefault();
+      try {
+        await getDirectoryHandle(true);
+        setSaveNote('输出目录已更新，后续保存将自动按标题创建资料夹。');
+      } catch (error) {
+        if (error.name !== 'AbortError') setSaveNote(`更换目录失败：${error.message}`, true);
+      }
+    }
+
+    // 保存完整资料：桌面端写入指定输出目录，移动端降级下载
+    async function saveProject(event) {
+      event.preventDefault();
+      const button = document.getElementById('saveBtn');
+      const loading = document.getElementById('loading');
+      button.disabled = true;
+      loading.classList.add('show');
+
+      try {
+        const data = getRawFormData();
+        const folderName = sanitizeFolderName(data.mainTitle.split('\n').map(line => line.trim()).filter(Boolean)[0] || '未命名封面');
+        const canvas = await renderCoverCanvas();
+        const pngBlob = await canvasToBlob(canvas);
+        const supportsDirectory = 'showDirectoryPicker' in window && navigator.userAgentData?.mobile === false;
+
+        if (supportsDirectory) {
+          const root = await getDirectoryHandle();
+          const projectDir = await root.getDirectoryHandle(folderName, { create: true });
+          await writeFile(projectDir, '封面.png', pngBlob);
+          await writeFile(projectDir, '文案.txt', new Blob([buildProjectText(data, folderName)], { type: 'text/plain;charset=utf-8' }));
+          await writeFile(projectDir, '配置.json', new Blob([JSON.stringify({
+            title: data.mainTitle,
+            subtitle: data.subtitle,
+            date: data.dateText,
+            theme: currentTheme,
+            style: currentStyle,
+            tags: data.bottomTags,
+            backgroundImage: backgroundImage?.name || null,
+            savedAt: new Date().toISOString()
+          }, null, 2)], { type: 'application/json;charset=utf-8' }));
+          setSaveNote(`已保存到「${folderName}」：封面.png、文案.txt、配置.json`);
+        } else {
+          downloadBlob(pngBlob, `${folderName}_封面.png`);
+          downloadBlob(new Blob([buildProjectText(data, folderName)], { type: 'text/plain;charset=utf-8' }), `${folderName}_文案.txt`);
+          setSaveNote('手机/浏览器下载模式：已生成封面和文案，请在下载记录中保存。桌面 Chrome/Edge 可按标题自动建文件夹。');
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          console.error('保存失败:', error);
+          setSaveNote(`保存失败：${error.message}`, true);
+        }
+      } finally {
+        button.disabled = false;
+        loading.classList.remove('show');
+      }
+    }
+
+    // 导出图片
+    async function exportImage() {
+      const loading = document.getElementById('loading');
+      loading.classList.add('show');
+      try {
+        const blob = await canvasToBlob(await renderCoverCanvas());
+        const raw = getRawFormData();
+        const firstTitle = raw.mainTitle.split('\n').map(line => line.trim()).filter(Boolean)[0] || '小红书封面';
+        downloadBlob(blob, `${sanitizeFolderName(firstTitle)}_封面.png`);
+      } catch (error) {
+        console.error('导出失败:', error);
+        alert(error.message || '导出失败，请重试');
+      } finally {
+        loading.classList.remove('show');
+      }
+    }
+
+    // 初始化
+    document.addEventListener('DOMContentLoaded', () => {
+      // 设置默认日期
+      const today = new Date().toISOString().slice(0, 10).replace(/-/g, '.');
+      document.getElementById('dateText').value = today;
+
+      updatePreview();
+      updateCharCount();
+
+      // 初始化拖拽功能
+      initDraftDrag();
+
+      // 只恢复目录句柄，不在此处弹权限窗口，避免打断输入
+      if ('indexedDB' in window) loadOutputDirectory().catch(() => {});
+    });
+
+    // ==================== 草稿框拖拽功能 ====================
+    function initDraftDrag() {
+      const draftContainer = document.querySelector('.draft-container');
+      const draftHeader = document.querySelector('.draft-header');
+
+      if (!draftContainer || !draftHeader) return;
+
+      let isDragging = false;
+      let startX, startY, startRight, startBottom;
+
+      draftHeader.addEventListener('mousedown', (e) => {
+        // 如果点击的是按钮，不触发拖拽
+        if (e.target.closest('.draft-action-btn')) return;
+
+        isDragging = true;
+        startX = e.clientX;
+        startY = e.clientY;
+
+        const rect = draftContainer.getBoundingClientRect();
+        startRight = window.innerWidth - rect.right;
+        startBottom = window.innerHeight - rect.bottom;
+
+        draftContainer.style.transition = 'none';
+        e.preventDefault();
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+
+        const deltaX = startX - e.clientX;
+        const deltaY = startY - e.clientY;
+
+        let newRight = startRight + deltaX;
+        let newBottom = startBottom + deltaY;
+
+        // 边界限制
+        const minRight = 0;
+        const minBottom = 0;
+        const maxRight = window.innerWidth - draftContainer.offsetWidth - 20;
+        const maxBottom = window.innerHeight - draftContainer.offsetHeight - 20;
+
+        newRight = Math.max(minRight, Math.min(maxRight, newRight));
+        newBottom = Math.max(minBottom, Math.min(maxBottom, newBottom));
+
+        draftContainer.style.right = newRight + 'px';
+        draftContainer.style.bottom = newBottom + 'px';
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (isDragging) {
+          isDragging = false;
+          draftContainer.style.transition = '';
+        }
+      });
+    }
+
+    // ==================== 表情选择器功能 ====================
+    let activeInput = null; // 当前激活的输入框
+
+    // 切换表情面板显示
+    function toggleEmojiPanel() {
+      const panel = document.getElementById('emojiPanel');
+      panel.classList.toggle('show');
+    }
+
+    // 插入表情到当前激活的输入框
+    function insertEmoji(emoji) {
+      // 优先使用草稿框，如果没有焦点则使用草稿框
+      const draftArea = document.getElementById('draftArea');
+
+      if (document.activeElement && document.activeElement.classList.contains('draft-textarea')) {
+        // 插入到草稿框
+        insertAtCursor(document.activeElement, emoji);
+        updateCharCount();
+      } else if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) {
+        // 插入到其他输入框
+        insertAtCursor(document.activeElement, emoji);
+        updatePreview();
+      } else {
+        // 默认插入到草稿框
+        insertAtCursor(draftArea, emoji);
+        updateCharCount();
+      }
+    }
+
+    // 在光标位置插入文字
+    function insertAtCursor(element, text) {
+      const start = element.selectionStart;
+      const end = element.selectionEnd;
+      const value = element.value;
+
+      element.value = value.substring(0, start) + text + value.substring(end);
+      element.selectionStart = element.selectionEnd = start + text.length;
+      element.focus();
+    }
+
+    // 更新字数统计
+    function updateCharCount() {
+      const draftArea = document.getElementById('draftArea');
+      const charCount = document.getElementById('charCount');
+      charCount.textContent = draftArea.value.length;
+    }
+
+    // 复制草稿
+    function copyDraft() {
+      const draftArea = document.getElementById('draftArea');
+      draftArea.select();
+      document.execCommand('copy');
+
+      // 显示复制成功提示
+      const btn = event.target;
+      const originalText = btn.textContent;
+      btn.textContent = '已复制!';
+      setTimeout(() => {
+        btn.textContent = originalText;
+      }, 1500);
+    }
+
+    // 清空草稿
+    function clearDraft() {
+      const draftArea = document.getElementById('draftArea');
+      draftArea.value = '';
+      updateCharCount();
+    }
+
+    // 应用草稿到主标题
+    function applyToTitle() {
+      const draftArea = document.getElementById('draftArea');
+      const mainTitle = document.getElementById('mainTitle');
+
+      mainTitle.value = draftArea.value;
+      updatePreview();
+
+      // 显示成功提示
+      const btn = event.target;
+      const originalText = btn.textContent;
+      btn.textContent = '已应用!';
+      setTimeout(() => {
+        btn.textContent = originalText;
+      }, 1500);
+    }
+  </script>
+
+</body>
+</html>
