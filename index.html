@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>小红书封面生成器</title>
 
   <!-- 字体 -->
@@ -1200,6 +1200,99 @@
       letter-spacing: 1px;
     }
 
+
+    /* ==================== 输出动作栏 ==================== */
+    .action-bar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .action-bar .export-btn { margin-top: 0; }
+    .save-btn { width: 100%; padding: 16px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; color: #fff; font-family: inherit; font-size: 14px; font-weight: 600; letter-spacing: 2px; cursor: pointer; transition: all 0.2s; }
+    .save-btn:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+    .save-btn:disabled { opacity: 0.65; cursor: wait; transform: none; }
+    .save-note { margin-top: 10px; font-size: 11px; line-height: 1.6; color: #777; }
+    .link-btn { background: none; border: none; padding: 0; color: #aaa; font-family: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; }
+    .link-btn:hover { color: #fff; }
+
+    /* ==================== 新版式公共文案坞 ==================== */
+    .copy-dock { position: absolute; right: 12px; bottom: 12px; width: calc(100% - 24px); height: 48%; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; overflow: hidden; min-width: 0; }
+    .dock-kicker { font-size: 9px; letter-spacing: 2px; margin-bottom: 7px; }
+    .dock-title { font-family: inherit; font-size: 25px; line-height: 1.15; font-weight: 900; margin-bottom: 7px; min-width: 0; overflow-wrap: anywhere; }
+    .dock-subtitle { font-size: 10px; line-height: 1.55; margin-bottom: 9px; min-width: 0; overflow-wrap: anywhere; }
+    .dock-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; font-size: 8px; }
+    .dock-meta span { padding: 3px 6px; border-radius: 999px; }
+
+    /* ==================== 模板10：头条冲击 ==================== */
+    .style-10 { background: #f4f1e8; overflow: hidden; }
+    .style-10::before { content: ''; position: absolute; inset: 0 0 46% auto; width: 72%; background: #111; transform: skewY(-8deg); transform-origin: top right; }
+    .style-10::after { content: ''; position: absolute; left: 0; top: 18px; width: 84px; height: 10px; background: #e53935; }
+    .style-10 .style-badge { position: absolute; top: 44px; right: 14px; color: #fff; font-size: 11px; font-weight: 900; letter-spacing: 2px; }
+    .style-10 .copy-dock { background: #111; color: #fff; border-left: 8px solid #e53935; }
+    .style-10 .dock-kicker { color: #ff8a80; }
+    .style-10 .dock-subtitle { color: rgba(255,255,255,0.76); }
+    .style-10 .dock-meta span { background: rgba(255,255,255,0.14); }
+
+    /* ==================== 模板11：高级杂志 ==================== */
+    .style-11 { background: var(--bg); overflow: hidden; }
+    .style-11::before { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(0,0,0,0.04), transparent 55%); }
+    .style-11 .magazine-index { position: absolute; left: 12px; top: 8px; font-size: 42px; line-height: 1; font-weight: 900; color: var(--primary); opacity: 0.18; }
+    .style-11 .magazine-side { position: absolute; left: 16px; bottom: 20px; writing-mode: vertical-rl; font-size: 9px; letter-spacing: 4px; color: var(--text-light); }
+    .style-11 .copy-dock { left: 48px; width: calc(100% - 60px); background: var(--bg); border: 1px solid var(--text); color: var(--text); }
+    .style-11 .dock-title { font-family: 'Noto Serif SC', serif; font-size: 22px; }
+    .style-11 .dock-kicker, .style-11 .dock-subtitle { color: var(--text-light); }
+    .style-11 .dock-meta span { border: 1px solid var(--primary); color: var(--primary); }
+
+    /* ==================== 模板12：手账便签 ==================== */
+    .style-12 { background: #fffdf7; background-image: linear-gradient(rgba(210,180,140,0.20) 1px, transparent 1px), linear-gradient(90deg, rgba(210,180,140,0.20) 1px, transparent 1px); background-size: 18px 18px; overflow: hidden; }
+    .style-12::before { content: ''; position: absolute; left: 50%; top: 16px; width: 86px; height: 22px; background: rgba(121,85,72,0.24); transform: translateX(-50%) rotate(-3deg); }
+    .style-12 .style-badge { position: absolute; left: 16px; top: 48px; font-size: 10px; color: #795548; }
+    .style-12 .copy-dock { background: #fff4c2; border-radius: 4px; box-shadow: 5px 5px 0 rgba(121,85,72,0.20); color: #4e342e; transform: rotate(-1deg); }
+    .style-12 .dock-kicker { color: #a37a54; }
+    .style-12 .dock-subtitle { color: #6d4c41; }
+    .style-12 .dock-meta span { background: rgba(255,255,255,0.72); }
+
+    /* ==================== 模板13：玻璃光感 ==================== */
+    .style-13 { background: linear-gradient(145deg, #2b1055, #7597de 58%, #f8b195); overflow: hidden; }
+    .style-13::before, .style-13::after { content: ''; position: absolute; border-radius: 50%; }
+    .style-13::before { width: 155px; height: 155px; left: -40px; top: 20px; background: radial-gradient(circle, rgba(255,255,255,0.34), transparent 68%); }
+    .style-13::after { width: 190px; height: 190px; right: -48px; top: 85px; background: radial-gradient(circle, rgba(255,209,220,0.42), transparent 66%); }
+    .style-13 .style-badge { position: absolute; left: 16px; top: 16px; color: rgba(255,255,255,0.88); font-size: 10px; letter-spacing: 3px; }
+    .style-13 .copy-dock { background: rgba(255,255,255,0.20); border: 1px solid rgba(255,255,255,0.52); box-shadow: 0 12px 32px rgba(22,16,48,0.24); color: #fff; }
+    .style-13 .dock-kicker { color: rgba(255,255,255,0.80); }
+    .style-13 .dock-subtitle { color: rgba(255,255,255,0.88); }
+    .style-13 .dock-meta span { background: rgba(255,255,255,0.26); }
+
+    /* ==================== 模板14：潮流贴纸 ==================== */
+    .style-14 { background: #dff205; overflow: hidden; }
+    .style-14::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 14% 12%, #111 0 8px, transparent 9px), radial-gradient(circle at 86% 18%, #ff2e63 0 18px, transparent 19px), linear-gradient(135deg, transparent 48%, #111 49%, #111 51%, transparent 52%); }
+    .style-14 .style-badge { position: absolute; right: 14px; top: 36px; padding: 7px 10px; background: #111; color: #dff205; font-size: 10px; font-weight: 900; transform: rotate(8deg); }
+    .style-14 .copy-dock { background: #fff; border: 3px solid #111; box-shadow: 8px 8px 0 #111; color: #111; }
+    .style-14 .dock-kicker { color: #ff2e63; }
+    .style-14 .dock-subtitle { color: #333; }
+    .style-14 .dock-meta span { background: #111; color: #fff; }
+
+    /* ==================== 手机端适配 ==================== */
+    @media (max-width: 899px) {
+      html { -webkit-text-size-adjust: 100%; }
+      body { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+      .header { padding: 14px 16px; }
+      .container { gap: 16px; padding: 14px 12px 4px; }
+      .control-panel { order: 2; padding: 14px; }
+      .preview-panel { order: 1; }
+      .preview-title { margin-bottom: 10px; }
+      .cover { width: min(84vw, 300px); height: auto; aspect-ratio: 3 / 4; }
+      .theme-options, .option-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .option-btn, .theme-btn { min-height: 44px; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+      .form-group input, .form-group textarea, .draft-textarea { font-size: 16px; }
+      .emoji-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+      .emoji-item { min-height: 38px; display: flex; align-items: center; justify-content: center; }
+      .draft-header { align-items: flex-start; gap: 8px; }
+      .draft-actions { flex-wrap: wrap; justify-content: flex-end; }
+      .draft-action-btn { min-height: 34px; }
+      .draft-container { left: 12px; right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); width: auto; min-width: 0; max-width: none; height: min(46vh, 420px); resize: none; }
+      .draft-textarea { min-height: 0; }
+      .action-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 200; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: rgba(6,6,8,0.94); border-top: 1px solid rgba(255,255,255,0.08); backdrop-filter: blur(10px); }
+      .export-btn, .save-btn { min-height: 48px; }
+      .save-note { display: none; }
+    }
+
     /* 加载提示 */
     .loading {
       position: fixed;
@@ -1317,14 +1410,17 @@
       position: fixed;
       bottom: 20px;
       right: 20px;
-      width: 420px;
-      min-width: 300px;
+      width: min(44vw, 560px);
+      height: min(56vh, 520px);
+      min-width: 320px;
       max-width: calc(100vw - 40px);
+      display: flex;
+      flex-direction: column;
       background: rgba(20, 20, 20, 0.95);
       border: 1px solid rgba(255,255,255,0.15);
       border-radius: 12px;
       padding: 16px;
-      z-index: 1001;
+      z-index: 150;
       box-shadow: 0 8px 32px rgba(0,0,0,0.5);
       backdrop-filter: blur(10px);
       resize: both;
@@ -1379,7 +1475,8 @@
 
     .draft-textarea {
       width: 100%;
-      min-height: 300px;
+      flex: 1;
+      min-height: 0;
       background: rgba(0,0,0,0.4);
       border: 1px solid rgba(255,255,255,0.1);
       border-radius: 8px;
@@ -1418,6 +1515,24 @@
 
     .draft-container:hover .drag-hint {
       color: #888;
+    }
+
+    /* 草稿框手机端覆盖：置于底部动作栏上方并铺满可用宽度 */
+    @media (max-width: 899px) {
+      .draft-container {
+        left: 12px;
+        right: 12px;
+        bottom: calc(78px + env(safe-area-inset-bottom));
+        width: auto;
+        min-width: 0;
+        max-width: none;
+        height: min(46vh, 420px);
+        resize: none;
+      }
+
+      .draft-textarea {
+        min-height: 0;
+      }
     }
 
     /* 活动输入框指示 */
@@ -1487,6 +1602,11 @@
           <div class="option-btn" data-style="7" onclick="setStyle(7)">霓虹科技</div>
           <div class="option-btn" data-style="8" onclick="setStyle(8)">奶油插画</div>
           <div class="option-btn" data-style="9" onclick="setStyle(9)">极简干货</div>
+          <div class="option-btn" data-style="10" onclick="setStyle(10)">头条冲击</div>
+          <div class="option-btn" data-style="11" onclick="setStyle(11)">高级杂志</div>
+          <div class="option-btn" data-style="12" onclick="setStyle(12)">手账便签</div>
+          <div class="option-btn" data-style="13" onclick="setStyle(13)">玻璃光感</div>
+          <div class="option-btn" data-style="14" onclick="setStyle(14)">潮流贴纸</div>
         </div>
       </div>
 
@@ -1665,10 +1785,12 @@
         </div>
       </div>
 
-      <!-- 导出按钮 -->
-      <button class="export-btn" id="exportBtn" onclick="exportImage()">
-        导出 PNG 图片
-      </button>
+      <!-- 输出动作：手机端固定在底部，桌面端跟随面板 -->
+      <div class="action-bar">
+        <button class="export-btn" id="exportBtn" onclick="exportImage()">导出 PNG</button>
+        <button class="save-btn" id="saveBtn" onclick="saveProject(event)">保存资料</button>
+      </div>
+      <div class="save-note" id="saveNote">桌面端首次保存时请选择 D:\AI\小红书制作\xiaohongshu-yunying\output，浏览器会记住该目录；之后会自动按标题创建资料夹。手机端会降级为直接下载封面和文案。<button class="link-btn" type="button" onclick="changeOutputDirectory(event)">更换输出目录</button></div>
     </div>
 
     <!-- 预览区域 -->
@@ -1708,6 +1830,9 @@
     // 当前状态
     let currentTheme = 'diary';
     let currentStyle = 1;
+    let outputDirectoryHandle = null;
+    const OUTPUT_DB_NAME = 'xhs-cover-output';
+    const OUTPUT_STORE = 'directories';
 
     // 配色方案
     const themes = {
@@ -1785,14 +1910,39 @@
       updatePreview();
     }
 
-    // 获取表单数据
-    function getFormData() {
+    // HTML 转义：用户文案只作为文本渲染
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    // 获取未转义的原始表单数据，用于文件名与保存资料
+    function getRawFormData() {
       return {
         mainTitle: document.getElementById('mainTitle').value || '标题',
         subtitle: document.getElementById('subtitle').value || '副标题',
         dateText: document.getElementById('dateText').value || new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
         topTag: document.getElementById('topTag').value || themes[currentTheme].tag,
-        bottomTags: document.getElementById('bottomTags').value.split(' ').filter(t => t)
+        bottomTags: document.getElementById('bottomTags').value.split(/[\s,，]+/).filter(Boolean),
+        draft: document.getElementById('draftArea').value
+      };
+    }
+
+    // 获取用于渲染的表单数据
+    function getFormData() {
+      const data = getRawFormData();
+      return {
+        ...data,
+        draft: undefined,
+        mainTitle: escapeHtml(data.mainTitle),
+        subtitle: escapeHtml(data.subtitle),
+        dateText: escapeHtml(data.dateText),
+        topTag: escapeHtml(data.topTag),
+        bottomTags: data.bottomTags.map(escapeHtml)
       };
     }
 
@@ -2017,6 +2167,236 @@
             </div>
           `;
           break;
+
+        case 10: // 头条冲击风：强对比题块，文案固定右下角
+          cover.innerHTML = `
+            <div class="style-badge">BREAKING</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 11: // 高级杂志风：衬线字 + 序号留白
+          cover.innerHTML = `
+            <div class="magazine-index">01</div>
+            <div class="magazine-side">${data.topTag}</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">COVER STORY / ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 12: // 手账便签风：格线纸 + 便利贴
+          cover.innerHTML = `
+            <div class="style-badge">${data.topTag} / ${data.dateText}</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">MEMO</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 13: // 玻璃光感风：渐变光斑 + 透明面板
+          cover.innerHTML = `
+            <div class="style-badge">${data.topTag}</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+
+        case 14: // 潮流贴纸风：高饱和撞色 + 硬阴影
+          cover.innerHTML = `
+            <div class="style-badge">NEW</div>
+            <div class="copy-dock">
+              <div class="dock-kicker">${data.topTag} · ${data.dateText}</div>
+              <div class="dock-title">${titleHtml2}</div>
+              <div class="dock-subtitle">${subtitleHtml}</div>
+              <div class="dock-meta">${tagsHtml}</div>
+            </div>
+          `;
+          break;
+      }
+    }
+
+    // 渲染高清封面画布
+    async function renderCoverCanvas() {
+      if (typeof html2canvas === 'undefined') throw new Error('图片组件尚未加载完成，请检查网络后刷新');
+      return html2canvas(document.getElementById('cover'), { scale: 3, useCORS: true, backgroundColor: null });
+    }
+
+    // Canvas 转 Blob
+    function canvasToBlob(canvas) {
+      return new Promise((resolve, reject) => {
+        canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('生成 PNG 失败')), 'image/png');
+      });
+    }
+
+    // 触发浏览器下载，手机端也使用这条路径
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+    }
+
+    // 标题清洗为安全文件夹名
+    function sanitizeFolderName(title) {
+      const cleaned = title.replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/[\s.]+/g, ' ').trim().slice(0, 60);
+      return cleaned || '未命名封面';
+    }
+
+    // 更新保存提示
+    function setSaveNote(message, isError = false) {
+      const note = document.getElementById('saveNote');
+      note.textContent = message;
+      note.style.color = isError ? '#ff8a80' : '#8d8d8d';
+    }
+
+    // 打开/恢复 IndexedDB，用于记住用户授权的输出目录
+    function openOutputDb() {
+      return new Promise((resolve, reject) => {
+        const request = indexedDB.open(OUTPUT_DB_NAME, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(OUTPUT_STORE);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    function requestAsPromise(request) {
+      return new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+
+    async function loadOutputDirectory() {
+      const db = await openOutputDb();
+      const tx = db.transaction(OUTPUT_STORE, 'readonly');
+      outputDirectoryHandle = await requestAsPromise(tx.objectStore(OUTPUT_STORE).get('output'));
+      db.close();
+    }
+
+    async function storeOutputDirectory(handle) {
+      const db = await openOutputDb();
+      const tx = db.transaction(OUTPUT_STORE, 'readwrite');
+      await requestAsPromise(tx.objectStore(OUTPUT_STORE).put(handle, 'output'));
+      db.close();
+    }
+
+    // 确认目录权限
+    async function ensurePermission(handle) {
+      if ((await handle.queryPermission({ mode: 'readwrite' })) === 'granted') return;
+      if ((await handle.requestPermission({ mode: 'readwrite' })) !== 'granted') throw new Error('未获得输出目录写入权限');
+    }
+
+    // 获取输出目录；浏览器安全模型不允许网页直接指定盘符路径
+    async function getDirectoryHandle(forcePick = false) {
+      if (!forcePick && outputDirectoryHandle) {
+        await ensurePermission(outputDirectoryHandle);
+        return outputDirectoryHandle;
+      }
+      const handle = await window.showDirectoryPicker({ id: 'xhs-cover-output', mode: 'readwrite', startIn: 'documents' });
+      await storeOutputDirectory(handle);
+      outputDirectoryHandle = handle;
+      return handle;
+    }
+
+    // 写入单个文件，已有文件则覆盖为最新资料
+    async function writeFile(directory, filename, contents) {
+      const handle = await directory.getFileHandle(filename, { create: true });
+      const writable = await handle.createWritable();
+      await writable.write(contents);
+      await writable.close();
+    }
+
+    // 组装文案资料
+    function buildProjectText(data, folderName) {
+      return [
+        `标题：${data.mainTitle}`,
+        `副标题：${data.subtitle}`,
+        `日期：${data.dateText}`,
+        `顶部标签：${data.topTag}`,
+        `底部标签：${data.bottomTags.join(' ')}`,
+        '',
+        '文案草稿：',
+        data.draft || '（未填写）',
+        '',
+        `资料夹：${folderName}`,
+        `生成时间：${new Date().toLocaleString('zh-CN')}`
+      ].join('\n');
+    }
+
+    // 重新选择输出目录，选错目录或更换电脑时使用
+    async function changeOutputDirectory(event) {
+      event.preventDefault();
+      try {
+        await getDirectoryHandle(true);
+        setSaveNote('输出目录已更新，后续保存将自动按标题创建资料夹。');
+      } catch (error) {
+        if (error.name !== 'AbortError') setSaveNote(`更换目录失败：${error.message}`, true);
+      }
+    }
+
+    // 保存完整资料：桌面端写入指定输出目录，移动端降级下载
+    async function saveProject(event) {
+      event.preventDefault();
+      const button = document.getElementById('saveBtn');
+      const loading = document.getElementById('loading');
+      button.disabled = true;
+      loading.classList.add('show');
+
+      try {
+        const data = getRawFormData();
+        const folderName = sanitizeFolderName(data.mainTitle.split('\n').map(line => line.trim()).filter(Boolean)[0] || '未命名封面');
+        const canvas = await renderCoverCanvas();
+        const pngBlob = await canvasToBlob(canvas);
+        const supportsDirectory = 'showDirectoryPicker' in window && navigator.userAgentData?.mobile === false;
+
+        if (supportsDirectory) {
+          const root = await getDirectoryHandle();
+          const projectDir = await root.getDirectoryHandle(folderName, { create: true });
+          await writeFile(projectDir, '封面.png', pngBlob);
+          await writeFile(projectDir, '文案.txt', new Blob([buildProjectText(data, folderName)], { type: 'text/plain;charset=utf-8' }));
+          await writeFile(projectDir, '配置.json', new Blob([JSON.stringify({
+            title: data.mainTitle,
+            subtitle: data.subtitle,
+            date: data.dateText,
+            theme: currentTheme,
+            style: currentStyle,
+            tags: data.bottomTags,
+            savedAt: new Date().toISOString()
+          }, null, 2)], { type: 'application/json;charset=utf-8' }));
+          setSaveNote(`已保存到「${folderName}」：封面.png、文案.txt、配置.json`);
+        } else {
+          downloadBlob(pngBlob, `${folderName}_封面.png`);
+          downloadBlob(new Blob([buildProjectText(data, folderName)], { type: 'text/plain;charset=utf-8' }), `${folderName}_文案.txt`);
+          setSaveNote('手机/浏览器下载模式：已生成封面和文案，请在下载记录中保存。桌面 Chrome/Edge 可按标题自动建文件夹。');
+        }
+      } catch (error) {
+        if (error.name !== 'AbortError') {
+          console.error('保存失败:', error);
+          setSaveNote(`保存失败：${error.message}`, true);
+        }
+      } finally {
+        button.disabled = false;
+        loading.classList.remove('show');
       }
     }
 
@@ -2024,25 +2404,12 @@
     async function exportImage() {
       const loading = document.getElementById('loading');
       loading.classList.add('show');
-
       try {
-        const cover = document.getElementById('cover');
-
-        // 使用 html2canvas 生成图片
-        const canvas = await html2canvas(cover, {
-          scale: 3, // 高清输出
-          useCORS: true,
-          backgroundColor: null
-        });
-
-        // 转换为 PNG 并下载
-        const link = document.createElement('a');
-        link.download = `小红书封面_${Date.now()}.png`;
-        link.href = canvas.toDataURL('image/png');
-        link.click();
+        const blob = await canvasToBlob(await renderCoverCanvas());
+        downloadBlob(blob, `小红书封面_${Date.now()}.png`);
       } catch (error) {
         console.error('导出失败:', error);
-        alert('导出失败，请重试');
+        alert(error.message || '导出失败，请重试');
       } finally {
         loading.classList.remove('show');
       }
@@ -2059,6 +2426,9 @@
 
       // 初始化拖拽功能
       initDraftDrag();
+
+      // 只恢复目录句柄，不在此处弹权限窗口，避免打断输入
+      if ('indexedDB' in window) loadOutputDirectory().catch(() => {});
     });
 
     // ==================== 草稿框拖拽功能 ====================

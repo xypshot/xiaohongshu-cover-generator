@@ -1,0 +1,5 @@
+﻿# 本地验证产物与依赖浏览器的临时脚本
+.verify/
+tests/browser.verify.mjs
+tests/function.verify.mjs
+tests/draft.verify.mjs
