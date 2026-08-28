@@ -22,6 +22,9 @@ for (const token of [
   'assets/covers/local-data.js',
   'xhs-cover-v2-templates',
   'xhs-cover-v2-current',
+  'xhs-cover-v2-custom-background',
+  'customBackgroundInput',
+  'buildCustomBackground',
   'class="draft-container"'
 ]) {
   if (!html.includes(token)) throw new Error(`缺少 V2 标记：${token}`);
@@ -41,6 +44,7 @@ for (let i = 1; i <= 7; i += 1) {
 
 if (!existsSync('assets/covers/local-data.js')) throw new Error('缺少本地导出数据 local-data.js');
 if (!readme.includes('V2.0') || !readme.includes('版面模板')) throw new Error('README 未同步 V2.0');
+if (!readme.includes('自定义底图')) throw new Error('README 未同步自定义底图功能');
 
 // 主脚本必须可解析
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];

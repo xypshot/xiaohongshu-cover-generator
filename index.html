@@ -89,6 +89,37 @@
       letter-spacing: 1px;
     }
 
+    .header-main {
+      min-width: 0;
+    }
+
+    .header-actions {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .header-link {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 12px;
+      line-height: 1;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      white-space: nowrap;
+      transition: color .2s ease, border-color .2s ease, background .2s ease;
+    }
+
+    .header-link:hover {
+      color: var(--accent);
+      border-color: rgba(255, 92, 122, 0.5);
+      background: rgba(255, 92, 122, 0.08);
+    }
+
     .app {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -169,6 +200,25 @@
       gap: 8px;
     }
 
+    .panel-tool-btn {
+      flex: 0 0 auto;
+      padding: 6px 9px;
+      border: 1px solid rgba(255, 92, 122, 0.45);
+      border-radius: 7px;
+      background: rgba(255, 92, 122, 0.10);
+      color: #ffb3c1;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: color 0.2s, border-color 0.2s, background 0.2s;
+    }
+
+    .panel-tool-btn:hover {
+      color: #fff;
+      border-color: var(--accent);
+      background: rgba(255, 92, 122, 0.18);
+    }
+
     .template-btn {
       position: relative;
       display: flex;
@@ -209,6 +259,21 @@
 
     .template-btn.active span {
       color: #fff;
+    }
+
+    .custom-empty {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      aspect-ratio: 3 / 4;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+      background: #0f1117;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.4;
+      text-align: center;
+      padding: 8px;
     }
 
     .form-group {
@@ -700,6 +765,13 @@
       .header {
         position: static;
         padding: 12px 14px;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+
+      .header-actions {
+        justify-content: flex-start;
       }
 
       .sidebar {
@@ -783,11 +855,16 @@
 </head>
 <body>
   <div class="header">
-    <div>
+    <div class="header-main">
       <h1>小红书封面生成器</h1>
       <p>选择版面模板 · 输入文字 · 拖动文字框 · 拖右下锚点缩放 · 导出高清封面</p>
     </div>
-    <div class="version-pill">版面模板 V2.0</div>
+    <div class="header-actions">
+      <a class="header-link" href="https://zhanggongtool.cn/">回到主页</a>
+      <a class="header-link" href="https://xhslink.com/m/37UUwV2Clk3" target="_blank" rel="noopener">小红书</a>
+      <a class="header-link" href="https://github.com/xypshot" target="_blank" rel="noopener">GitHub</a>
+      <div class="version-pill">版面模板 V2.0</div>
+    </div>
   </div>
 
   <main class="app">
@@ -795,9 +872,11 @@
       <section class="panel panel-templates">
         <div class="panel-title">
           <span>版面模板</span>
-          <small>封面底图即模板</small>
+          <small>封面底图即模板 · 自定义图按 3:4 裁切</small>
+          <button class="panel-tool-btn" type="button" onclick="chooseCustomBackground()">上传 / 替换底图</button>
         </div>
         <div class="template-grid" id="templateGrid"></div>
+        <input id="customBackgroundInput" type="file" accept="image/png,image/jpeg,image/webp,image/avif" hidden>
       </section>
 
       <section class="panel panel-text">
@@ -949,6 +1028,11 @@
 
     const TEMPLATE_STORAGE_KEY = "xhs-cover-v2-templates";
     const CURRENT_STORAGE_KEY = "xhs-cover-v2-current";
+    const CUSTOM_BACKGROUND_KEY = "xhs-cover-v2-custom-background";
+    const CUSTOM_TEMPLATE_ID = "custom-background";
+    const MAX_CUSTOM_FILE_SIZE = 25 * 1024 * 1024;
+    const MAX_CUSTOM_WIDTH = 1773;
+    const MAX_CUSTOM_HEIGHT = 2364;
 
     const TYPE_LABELS = {
       mainTitle: "主标题",
@@ -1033,6 +1117,7 @@
     let resizeState = null;
     let widthDragState = null;
     let localCoverDataPromise = null;
+    let customBackground = null;
 
     function clone(value) {
       return value == null ? value : JSON.parse(JSON.stringify(value));
@@ -1087,7 +1172,51 @@
       }
     }
 
+    function loadCustomBackground() {
+      const raw = safeStorageGet(CUSTOM_BACKGROUND_KEY);
+      if (!raw) return;
+      try {
+        const parsed = JSON.parse(raw);
+        if (
+          parsed &&
+          parsed.src &&
+          typeof parsed.src === "string" &&
+          parsed.src.startsWith("data:image/")
+        ) {
+          customBackground = {
+            src: parsed.src,
+            name: parsed.name || "自定义底图",
+            uploadedAt: parsed.uploadAt || null
+          };
+        }
+      } catch (error) {
+        safeStorageSet(CUSTOM_BACKGROUND_KEY, "");
+        localStorage.removeItem(CUSTOM_BACKGROUND_KEY);
+      }
+    }
+
     function getTemplate(id) {
+      if (id === CUSTOM_TEMPLATE_ID) {
+        if (!customBackground) return clone(builtinTemplates[0]);
+        const base = {
+          id: CUSTOM_TEMPLATE_ID,
+          name: "自定义底图",
+          src: customBackground.src,
+          isCustom: true,
+          text: makeDefaults()
+        };
+        if (!savedTemplates[id]) return base;
+
+        const saved = savedTemplates[id];
+        for (const type of Object.keys(TYPE_DEFAULTS)) {
+          base.text[type] = {
+            ...TYPE_DEFAULTS[type],
+            ...(saved.text && saved.text[type] ? saved.text[type] : {})
+          };
+        }
+        return base;
+      }
+
       const builtin = builtinTemplates.find(template => template.id === id) || builtinTemplates[0];
       if (!savedTemplates[id]) return clone(builtin);
 
@@ -1161,6 +1290,31 @@
         button.addEventListener("click", () => selectTemplate(template.id));
         grid.appendChild(button);
       }
+
+      const customButton = document.createElement("button");
+      customButton.type = "button";
+      customButton.className = "template-btn" +
+        (currentTemplate && currentTemplate.id === CUSTOM_TEMPLATE_ID ? " active" : "");
+      customButton.dataset.templateId = CUSTOM_TEMPLATE_ID;
+
+      if (customBackground) {
+        const customImage = document.createElement("img");
+        customImage.src = customBackground.src;
+        customImage.alt = "自定义底图";
+        customImage.loading = "lazy";
+        customButton.appendChild(customImage);
+        const customLabel = document.createElement("span");
+        customLabel.textContent = "自定义底图";
+        customButton.appendChild(customLabel);
+        customButton.addEventListener("click", () => selectTemplate(CUSTOM_TEMPLATE_ID));
+      } else {
+        const empty = document.createElement("span");
+        empty.className = "custom-empty";
+        empty.textContent = "上传自定义底图";
+        customButton.appendChild(empty);
+        customButton.addEventListener("click", chooseCustomBackground);
+      }
+      grid.appendChild(customButton);
     }
 
     function selectTemplate(id, persist = true) {
@@ -1178,6 +1332,81 @@
       renderTypeTabs();
       syncStyleControls();
       if (persist) saveState();
+    }
+
+    function chooseCustomBackground() {
+      document.getElementById("customBackgroundInput").click();
+    }
+
+    async function onCustomBackgroundChange(event) {
+      const input = event.target;
+      const file = input.files && input.files[0];
+      input.value = "";
+      if (!file) return;
+
+      if (!["image/png", "image/jpeg", "image/webp", "image/avif"].includes(file.type)) {
+        showToast("请上传 PNG、JPG、WebP 或 AVIF 图片");
+        return;
+      }
+      if (file.size > MAX_CUSTOM_FILE_SIZE) {
+        showToast("图片不能超过 25MB");
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const src = await buildCustomBackground(file);
+        customBackground = {
+          src,
+          name: file.name || "自定义底图",
+          uploadedAt: new Date().toISOString()
+        };
+        const stored = safeStorageSet(CUSTOM_BACKGROUND_KEY, JSON.stringify(customBackground));
+        selectTemplate(CUSTOM_TEMPLATE_ID);
+        showToast(stored
+          ? "自定义底图已上传并替换"
+          : "底图已替换，但存储空间不足，刷新后需重新上传");
+      } catch (error) {
+        console.error("上传底图失败:", error);
+        showToast(error.message || "上传底图失败，请换一张图片");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function buildCustomBackground(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("读取图片失败，请重试"));
+        reader.onload = () => {
+          const image = new Image();
+          image.onerror = () => reject(new Error("图片格式无法识别，请换一张"));
+          image.onload = () => {
+            // 统一居中裁切为 3:4，预览和导出保持同一种构图。
+            const cropWidth = Math.min(image.naturalWidth, image.naturalHeight * 0.75);
+            const cropHeight = Math.min(image.naturalHeight, image.naturalWidth / 0.75);
+            const scale = Math.min(1, MAX_CUSTOM_WIDTH / cropWidth, MAX_CUSTOM_HEIGHT / cropHeight);
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(cropWidth * scale));
+            canvas.height = Math.max(1, Math.round(cropHeight * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(
+              image,
+              (image.naturalWidth - cropWidth) / 2,
+              (image.naturalHeight - cropHeight) / 2,
+              cropWidth,
+              cropHeight,
+              0,
+              0,
+              canvas.width,
+              canvas.height
+            );
+            resolve(canvas.toDataURL("image/webp", 0.92));
+          };
+          image.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
     function renderTypeTabs() {
@@ -1754,10 +1983,13 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       buildTemplates();
+      loadCustomBackground();
       loadSavedTemplates();
       renderTemplateGrid();
       renderTypeTabs();
       initDrag();
+      document.getElementById("customBackgroundInput")
+        .addEventListener("change", onCustomBackgroundChange);
 
       const state = loadState();
       if (state && state.text) setTextContent(state.text);
